@@ -1,28 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 
-const ACCEPT = ".musicxml,.xml,.mxl,text/xml,application/xml,application/vnd.recordare.musicxml+xml,application/vnd.recordare.musicxml";
-
-// Turn whatever is on the clipboard into a file the app can parse. Files copied
-// from a file manager usually arrive as a blob with a vague type, so look at
-// the bytes: ZIP means MXL, an XML prologue or score-partwise means MusicXML.
-async function scoreFileFromBlob(blob: Blob): Promise<File | null> {
-  if (blob.size === 0) return null;
-  const head = new Uint8Array(await blob.slice(0, 4).arrayBuffer());
-  if (head[0] === 0x50 && head[1] === 0x4b) {
-    return new File([blob], "pasted-score.mxl", { type: "application/zip" });
-  }
-  const prefix = await blob.slice(0, 512).text().catch(() => "");
-  if (prefix.includes("<score-partwise") || prefix.trimStart().startsWith("<?xml")) {
-    return new File([blob], "pasted-score.musicxml", { type: "application/vnd.recordare.musicxml+xml" });
-  }
-  return null;
-}
+const ACCEPT = ".pdf,.png,.jpg,.jpeg,.webp,.gif,.bmp,.tif,.tiff,application/pdf,image/*";
 
 export function InputPanel({
   busy,
   status,
   error,
   onFile,
+  onUrl,
   onDemo,
   onDismissError,
 }: {
@@ -30,13 +15,15 @@ export function InputPanel({
   status: string;
   error: string | null;
   onFile: (file: File) => void;
+  onUrl: (url: string) => void;
   onDemo: () => void;
   onDismissError: () => void;
 }) {
   const fileInput = useRef<HTMLInputElement>(null);
   const errorRef = useRef<HTMLDivElement>(null);
   const [dragging, setDragging] = useState(false);
-  const [pasteHint, setPasteHint] = useState<string | null>(null);
+  const [url, setUrl] = useState("");
+  const [pasteHint, setPasteHint] = useState(false);
 
   // The panel is tall; a message below it can sit off-screen on a laptop.
   // Bring new errors into view so a click never looks like it did nothing.
@@ -50,24 +37,34 @@ export function InputPanel({
   }
 
   async function pasteFromClipboard() {
-    setPasteHint(null);
+    setPasteHint(false);
     try {
-      if (!navigator.clipboard?.read) throw new Error("clipboard read unavailable");
+      if (!navigator.clipboard?.read) throw new Error("no clipboard read");
       const items = await navigator.clipboard.read();
       for (const item of items) {
-        for (const type of item.types) {
-          const blob = await item.getType(type);
-          const file = await scoreFileFromBlob(blob);
-          if (file) {
-            pickFile(file);
-            return;
-          }
+        const imageType = item.types.find((type) => type.startsWith("image/"));
+        if (imageType) {
+          const blob = await item.getType(imageType);
+          const ext = imageType.split("/")[1]?.replace("jpeg", "jpg") || "png";
+          pickFile(new File([blob], `pasted-sheet.${ext}`, { type: imageType }));
+          return;
+        }
+        if (item.types.includes("application/pdf")) {
+          const blob = await item.getType("application/pdf");
+          pickFile(new File([blob], "pasted-sheet.pdf", { type: "application/pdf" }));
+          return;
         }
       }
-      setPasteHint("The clipboard does not hold a MusicXML or MXL file. Images and PDFs need OMR, which this browser-only app does not run.");
+      setPasteHint(true);
     } catch {
-      setPasteHint("Your browser did not allow clipboard access. Use Choose a file, or press Ctrl / ⌘ + V.");
+      setPasteHint(true);
     }
+  }
+
+  function submitUrl() {
+    const trimmed = url.trim();
+    if (!trimmed) return;
+    onUrl(/^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`);
   }
 
   return (
@@ -107,7 +104,7 @@ export function InputPanel({
             </span>
             <div>
               <p className="font-semibold text-ink">{status}</p>
-              <p className="mt-1 text-sm text-ink/55">Everything is read locally in your browser.</p>
+              <p className="mt-1 text-sm text-ink/55">This runs in your browser; a page can take a few seconds.</p>
             </div>
             <div className="h-1.5 w-full overflow-hidden rounded-full bg-line/70">
               <span className="block h-full w-1/3 animate-pulse rounded-full bg-accent" />
@@ -121,10 +118,9 @@ export function InputPanel({
                 <path d="M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15" strokeLinecap="round" />
               </svg>
             </div>
-            <h2 className="mt-4 text-xl font-semibold sm:text-2xl">Drop your score here</h2>
+            <h2 className="mt-4 text-xl font-semibold sm:text-2xl">Drop your sheet music here</h2>
             <p className="mx-auto mt-1.5 max-w-md text-sm leading-relaxed text-ink/60">
-              A MusicXML file (<code className="text-[0.8em]">.musicxml</code>, <code className="text-[0.8em]">.xml</code>)
-              or a compressed <code className="text-[0.8em]">.mxl</code>. Nothing leaves this page.
+              A scan, a screenshot or a PDF. One page works best; up to 12 pages are read in order.
             </p>
 
             <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
@@ -147,7 +143,7 @@ export function InputPanel({
                   <rect x="7" y="4" width="10" height="4" rx="1.5" />
                   <path d="M9 6H6.5A1.5 1.5 0 0 0 5 7.5v12A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-12A1.5 1.5 0 0 0 17.5 6H15" />
                 </svg>
-                Paste file
+                Paste image
               </button>
               <button
                 type="button"
@@ -162,23 +158,49 @@ export function InputPanel({
             </div>
 
             <p className="mt-3 text-xs text-ink/45">
-              You can also press{" "}
-              <kbd className="rounded border border-line bg-surface px-1.5 py-0.5 font-sans text-[11px]">Ctrl</kbd>
+              You can also press <kbd className="rounded border border-line bg-surface px-1.5 py-0.5 font-sans text-[11px]">Ctrl</kbd>
               {" / "}
-              <kbd className="rounded border border-line bg-surface px-1.5 py-0.5 font-sans text-[11px]">⌘</kbd>
-              {" + "}
-              <kbd className="rounded border border-line bg-surface px-1.5 py-0.5 font-sans text-[11px]">V</kbd>
-              {" "}to paste a copied score.
+              <kbd className="rounded border border-line bg-surface px-1.5 py-0.5 font-sans text-[11px]">⌘</kbd> + <kbd className="rounded border border-line bg-surface px-1.5 py-0.5 font-sans text-[11px]">V</kbd> anywhere on this page.
             </p>
             {pasteHint ? (
-              <p className="mt-2 text-xs font-medium text-accent">{pasteHint}</p>
+              <p className="mt-2 text-xs font-medium text-accent">
+                Your browser did not allow clipboard access. Press Ctrl / ⌘ + V instead.
+              </p>
             ) : null}
-
-            <p className="mt-3 text-xs text-ink/45">
-              Sheet music images and PDFs need an OMR service, which this browser-only app does not use.
-            </p>
           </>
         )}
+      </div>
+
+      <div className="mt-3 flex flex-col gap-2 rounded-2xl border border-line/80 bg-paper-2/30 p-3 sm:flex-row sm:items-center">
+        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-ink/45">
+          <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8">
+            <path d="M10 13a5 5 0 0 0 7.1.1l2-2a5 5 0 0 0-7.1-7.1L11 5" strokeLinecap="round" />
+            <path d="M14 11a5 5 0 0 0-7.1-.1l-2 2A5 5 0 0 0 12 20l1-1" strokeLinecap="round" />
+          </svg>
+          Use a link
+        </div>
+        <div className="flex flex-1 flex-col gap-2 sm:flex-row">
+          <input
+            type="url"
+            value={url}
+            onChange={(event) => setUrl(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") submitUrl();
+            }}
+            disabled={busy}
+            placeholder="https://example.com/sheet-music.pdf"
+            aria-label="Link to a sheet music image or PDF"
+            className="min-w-0 flex-1 rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm outline-none transition placeholder:text-ink/30 focus:border-accent focus:ring-2 focus:ring-accent/15 disabled:opacity-60"
+          />
+          <button
+            type="button"
+            onClick={submitUrl}
+            disabled={busy || !url.trim()}
+            className="rounded-xl border border-ink bg-ink px-4 py-2.5 text-sm font-semibold text-paper transition hover:bg-ink/85 disabled:border-line disabled:bg-line/60 disabled:text-ink/40"
+          >
+            Read link
+          </button>
+        </div>
       </div>
 
       {error ? (

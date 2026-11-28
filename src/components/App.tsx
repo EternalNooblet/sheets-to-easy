@@ -18,15 +18,15 @@ import {
   type ThemeChoice,
 } from "../lib/theme";
 import { assetPath } from "../lib/paths";
-import { parseMusicXml } from "../lib/musicxml";
+import { detectSheetKind, recognizeSheet, type SheetKind } from "../lib/omr";
 
-const MUSICXML_FILE = /\.(musicxml|xml|mxl)$/i;
+const MAX_FILE_BYTES = 25 * 1024 * 1024;
 
 const STAGES = [
   "Opening your file…",
+  "Finding the staves…",
   "Reading the notes…",
   "Checking the rhythm…",
-  "Laying out the staves…",
   "Drawing the finger charts…",
 ];
 
@@ -49,6 +49,7 @@ export default function App() {
   const [score, setScore] = useState<Score | null>(null);
   const [processing, setProcessing] = useState(false);
   const [stage, setStage] = useState(0);
+  const [omrStage, setOmrStage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [view, setView] = useState<View>("charts");
   const [exportOpen, setExportOpen] = useState(false);
@@ -112,35 +113,80 @@ export default function App() {
     setThemeChoice(choice);
   };
 
+  const processSheet = useCallback(
+    async (blob: Blob, name: string, kind: SheetKind) => {
+      setError(null);
+      setScore(null);
+      setProcessing(true);
+      setOmrStage("Reading your sheet music…");
+      startStages();
+      try {
+        const parsed = await recognizeSheet(blob, name, kind, (progress) => {
+          setOmrStage(progress.stage);
+        });
+        showScore(parsed);
+      } catch (caught) {
+        setError(caught instanceof Error ? caught.message : "We could not read that sheet music.");
+      } finally {
+        stopStages();
+        setOmrStage(null);
+        setProcessing(false);
+      }
+    },
+    [showScore, startStages, stopStages],
+  );
+
   const processFile = useCallback(
     async (file: File) => {
       if (processing) return;
       setError(null);
-      if (file.size > 25 * 1024 * 1024) {
-        setError("That file is larger than 25 MB. Export a smaller score or remove unused pages.");
+      if (file.size > MAX_FILE_BYTES) {
+        setError("That file is larger than 25 MB. Try a smaller file or one page at a time.");
         return;
       }
-      if (!MUSICXML_FILE.test(file.name)) {
-        setError(
-          "Use a MusicXML file (.musicxml or .xml) or a compressed .mxl file. Images and PDFs need an OMR service, so this browser-only app cannot read them.",
-        );
+      const head = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+      const kind = detectSheetKind(head);
+      if (!kind) {
+        setError("Use a PDF or an image of sheet music (PNG, JPG, WEBP, GIF, BMP or TIFF).");
         return;
       }
+      const name = file.name || `sheet-music.${kind === "pdf" ? "pdf" : "png"}`;
+      await processSheet(file, name, kind);
+    },
+    [processing, processSheet],
+  );
 
-      setScore(null);
+  const processUrl = useCallback(
+    async (url: string) => {
+      if (processing) return;
+      setError(null);
       setProcessing(true);
-      startStages();
+      setOmrStage("Downloading the link…");
       try {
-        const raw = new Uint8Array(await file.arrayBuffer());
-        showScore(parseMusicXml(raw, file.name, "musicxml"));
-      } catch (caught) {
-        setError(caught instanceof Error ? caught.message : "We could not read that score.");
-      } finally {
-        stopStages();
+        const response = await fetch(url, { mode: "cors" });
+        if (!response.ok) throw new Error(`That link returned HTTP ${response.status}.`);
+        const blob = await response.blob();
+        if (blob.size > MAX_FILE_BYTES) throw new Error("That file is larger than 25 MB.");
+        const head = new Uint8Array(await blob.slice(0, 16).arrayBuffer());
+        const kind = detectSheetKind(head);
+        if (!kind) throw new Error("That link is not a PDF or an image of sheet music.");
+        let base = "";
+        try {
+          base = decodeURIComponent(new URL(url).pathname.split("/").pop() || "");
+        } catch {
+          base = "";
+        }
         setProcessing(false);
+        setOmrStage(null);
+        await processSheet(blob, base || `linked-sheet.${kind === "pdf" ? "pdf" : "png"}`, kind);
+      } catch (caught) {
+        setProcessing(false);
+        setOmrStage(null);
+        const message = caught instanceof Error ? caught.message : "That link could not be downloaded.";
+        setError(`${message} If the site blocks cross-origin downloads, save the file and upload it instead.`);
       }
     },
-    [processing, showScore, startStages, stopStages],
+    [processing, processSheet],
   );
 
   const trySample = useCallback(async () => {
@@ -166,7 +212,7 @@ export default function App() {
         .filter((item) => item.kind === "file")
         .map((item) => item.getAsFile())
         .filter((file): file is File => file !== null);
-      const file = files.find((candidate) => MUSICXML_FILE.test(candidate.name));
+      const file = files.find((candidate) => candidate.type.startsWith("image/") || candidate.type === "application/pdf");
       if (file) {
         event.preventDefault();
         void processFile(file);
@@ -208,23 +254,24 @@ export default function App() {
         <section className="mx-auto max-w-3xl pt-4 text-center sm:pt-8">
           <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/80 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
             <span className="h-1.5 w-1.5 rounded-full bg-accent" />
-            Read any score · Play it simply
+            Read any page · Play it simply
           </span>
           <h1 className="mt-5 text-balance font-serif text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl">
             Turn sheet music into easy piano finger charts.
           </h1>
           <p className="mx-auto mt-4 max-w-xl text-pretty text-[15px] leading-relaxed text-ink/60 sm:text-base">
-            Open a MusicXML or MXL score. Everything runs in your browser: we lay out the notes and show you which key
-            to press with which finger, then export the charts as a PDF or images.
+            Add a scan, screenshot or PDF. The notes are read in your browser and turned into finger charts — then
+            export them as a PDF or images.
           </p>
         </section>
 
         <div className="mx-auto mt-8 max-w-3xl sm:mt-10">
           <InputPanel
             busy={processing}
-            status={STAGES[stage]}
+            status={omrStage ?? STAGES[stage]}
             error={error}
             onFile={(file) => void processFile(file)}
+            onUrl={(url) => void processUrl(url)}
             onDemo={() => void trySample()}
             onDismissError={() => setError(null)}
           />
@@ -242,7 +289,7 @@ export default function App() {
                       </svg>
                       Read from {score.source.name}
                     </span>
-                    <span>{score.source.kind === "pdf" ? "PDF" : score.source.kind === "musicxml" ? "MusicXML" : "Image"}</span>
+                    <span>{score.source.kind === "pdf" ? "PDF" : "Image"}</span>
                   </div>
                   <h2 className="mt-2 truncate font-serif text-3xl font-semibold tracking-tight sm:text-4xl">{score.title}</h2>
                   {score.composer ? <p className="mt-1 text-sm text-ink/55">{score.composer}</p> : null}
@@ -334,8 +381,8 @@ export default function App() {
               {[
                 {
                   n: "01",
-                  title: "Add your score",
-                  body: "Open a MusicXML or compressed MXL file — the format exported by MuseScore, Finale, Dorico, Sibelius and others.",
+                  title: "Add your sheet music",
+                  body: "Upload a file, paste a screenshot or drop in a link. A phone photo works if it is straight and sharp.",
                   icon: (
                     <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15" strokeLinecap="round" strokeLinejoin="round" />
                   ),
@@ -383,7 +430,7 @@ export default function App() {
                 <circle cx="12" cy="12" r="9" />
                 <path d="M12 8v5m0 3h.01" strokeLinecap="round" />
               </svg>
-              Best results: a MusicXML file exported from notation software, with the right and left hands on separate staves.
+              Best results: a flat, well-lit scan at 300 DPI, or a PDF exported from notation software. Photos of thick books and very small print are harder to read.
             </div>
           </section>
         )}

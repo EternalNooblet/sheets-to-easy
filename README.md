@@ -1,29 +1,36 @@
 # Sheets to Easy
 
-Turn a MusicXML score into easy-to-read piano finger charts — entirely in your browser.
+Turn sheet music into easy-to-read piano finger charts — entirely in your browser.
 
-Open a `.musicxml`, `.xml` or compressed `.mxl` file (the format exported by MuseScore, Finale, Dorico, Sibelius and others). The app reads the notes, works out a beginner-friendly fingering, and shows a keyboard card for every note and chord: which key to press, with which hand and which finger. The result can be exported as a PDF or as PNG images, either as charts alone or as charts beside freshly drawn sheet music.
+Add a PDF page, a photo or screenshot, paste an image, or link to an image/PDF. The notes are read on your device with optical music recognition (OMR), a beginner-friendly fingering is worked out, and every note and chord gets a keyboard card: which key to press, with which hand and which finger. Charts can be exported as PDF or images, with an optional side-by-side view of the sheet music **redrawn from the notes that were actually read** (the input is never copied into the export).
 
-There is no server. Parsing, chart building, notation rendering and export all run client-side, so your score never leaves the page.
+There is no backend: PDF rendering, OMR, chart building, notation and export all run in the browser, and GitHub Pages serves the same static build.
 
-## What it does
+## Inputs
 
-- **MusicXML in, finger charts out.** Drop, choose or paste a file; compressed MXL archives are unpacked in the browser.
-- **Piano-specific output.** Notes are split into right and left hands, chords become one card, and each key gets a finger number (1–5).
-- **Light, dark or system theme.** Follow the device by default or pick light/dark; the choice is remembered. Printed exports always stay on light paper.
-- **Two views plus an export view.** Finger charts, generated sheet music, or the two side by side.
-- **Flexible export.** A4 landscape PDF or PNG. PNG exports of more than one page are bundled into a ZIP. The export can contain charts only, or charts with the sheet music redrawn from the notes that were actually read.
+- **PDF files** (rendered with pdf.js, up to 12 pages)
+- **Image files**: PNG, JPG, WEBP, GIF, BMP, TIFF
+- **Pasted images** from the clipboard
+- **Links to images** and **links to PDFs** (subject to the host's CORS policy)
+
+## Outputs
+
+- Finger charts on the page, per measure, with right/left hand and finger numbers.
+- A sheet-music view drawn by VexFlow from the recognised notes, alone or side by side with the charts.
+- Export as A4 landscape PDF or PNG; multi-page PNG exports are bundled into a ZIP.
+- Light, dark or system theme, with the choice remembered.
 
 ## How it works
 
-1. The browser reads the file, unzips MXL archives and parses MusicXML into a compact score model (`src/lib/musicxml.ts`).
-2. Charts are built in `src/lib/fingering.ts`, notation is drawn with VexFlow (`src/components/SheetMusic.tsx`), and export pages are snapshotted with `html-to-image` (`src/components/ExportDialog.tsx`).
-3. Astro emits a static site; `dist/` is plain HTML, CSS and JavaScript and can be hosted anywhere.
+1. The browser renders PDF pages (`pdfjs-dist`) or decodes the image.
+2. A pure-TypeScript OMR engine runs in a Web Worker (`src/vendor/tabscribe`, adapted from [TabScribe](https://github.com/ejq17/tabscribe), MIT). It detects staves, noteheads, stems, accidentals, rests and rhythms.
+3. The recognised score is translated into this app's model (`src/lib/omr.ts`), fingering is generated in `src/lib/fingering.ts`, and notation is drawn with VexFlow (`src/components/SheetMusic.tsx`).
+4. Export pages are snapshotted with `html-to-image`; PDFs are assembled with jsPDF and ZIPs with fflate.
 
 ## Requirements
 
 - Node.js **22.23.4 or newer** (build tooling only)
-- Any current browser
+- A current browser (Web Workers and Canvas 2D)
 
 ## Setup
 
@@ -43,26 +50,22 @@ npm run preview           # serves the static build locally
 
 Pushes to `main` build and deploy the static site with `.github/workflows/deploy.yml` to
 `https://eternalnooblet.github.io/sheets-to-easy/`. The workflow sets `GITHUB_PAGES=true`,
-which sets Astro's `site`/`base` for the `/sheets-to-easy` subpath. The deployed site is
-the same static build as everywhere else — no functions, no API, no Node process.
-
-**Try a sample** loads a score captured ahead of time in
-`public/samples/minuet-sample.score.json`, so the full chart, notation and export flow can
-be tried without a file.
-
-The included demo is a public-domain excerpt of Petzold's *Minuet in G* (BWV Anh. 114),
-typeset by Eduardo Feld and sourced from Wikimedia Commons.
+which configures Astro's `site`/`base` for the `/sheets-to-easy` subpath. There is no
+server, API route or function in the deployment.
 
 ## Limits
 
-- **No image or PDF recognition.** Reading printed sheet music needs optical music
-  recognition (OMR), which this browser-only build does not run. Import MusicXML or MXL;
-  your notation software can export it.
-- Up to 25 MB per file and long scores are capped at 120 measures.
-- Fingering is generated automatically and is a starting suggestion, not a teacher's fingering.
-- The app reads the first/most complete part of a MusicXML score. Lyrics, dynamics, repeats and articulation marks are not charted.
-- Files are read in memory in the browser; nothing is uploaded or stored.
+- OMR is best effort. Clean, printed scores work best; handwriting, dense piano music and poor photos are harder. Check the redrawn sheet music before relying on the charts.
+- Up to 25 MB per file and 12 PDF pages per import; scores are capped at 120 measures.
+- Links are fetched by your browser, so a site that blocks cross-origin requests cannot be imported directly — download the file and upload it instead.
+- Fingering is a generated starting suggestion, not a teacher's fingering.
+- The reader uses the first/most complete part of a score. Lyrics, dynamics, repeats and articulation marks are not charted.
 
-## Licences
+## Credits
+
+- OMR engine adapted from [TabScribe](https://github.com/ejq17/tabscribe), MIT licensed; the licence is kept in `src/vendor/tabscribe/LICENSE`.
+- The included demo is a public-domain excerpt of Petzold's *Minuet in G* (BWV Anh. 114), typeset by Eduardo Feld and sourced from Wikimedia Commons.
+
+## Licence
 
 The application code is GPL-3.0 licensed (see `LICENSE`).
