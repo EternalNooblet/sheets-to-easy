@@ -353,7 +353,6 @@ export default function App() {
                     </button>
                   ))}
                 </div>
-                <p className="hidden text-xs text-ink/40 sm:block">Fingering is a suggested starting point.</p>
               </div>
             </div>
 
