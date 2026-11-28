@@ -5,7 +5,11 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "check": "astro check"
+    "check": "astro check",
+    "test:omr": "bun tests/omr/run.ts",
+    "test:omr:quick": "bun tests/omr/run.ts --only=random --fuzz=6",
+    "test:omr:report": "bun tests/omr/run.ts",
+    "test:omr:inspect": "bun tests/omr/inspect.ts report"
   },
   "license": "GPL-3.0-only",
   "description": "Sheet music to easy piano finger charts, entirely in the browser",
@@ -27,7 +31,9 @@
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@types/node": "^26.6.11",
-    "typescript": "^6.0.3"
+    "bun-types": "^1.4.5",
+    "typescript": "^6.0.3",
+    "verovio": "^6.4.1"
   },
   "private": true,
   "type": "module",

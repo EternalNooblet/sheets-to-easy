@@ -1,6 +1,8 @@
 node_modules/
 dist/
 .astro/
+.omr-qa/
+tests/omr/renderer.bundle.js
 .env
 .env.*
 .DS_Store

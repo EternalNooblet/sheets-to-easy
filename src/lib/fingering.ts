@@ -1,5 +1,6 @@
 import {
   type Measure,
+  type NoteEvent,
   type Pitch,
   type Score,
   diatonicIndex,
@@ -217,23 +218,39 @@ export function buildCharts(score: Score): ChartMeasure[] {
     right: { anchor: null, initialAnchor: initial.right, prevFinger: null, prevIndex: null, prevDirection: 0 },
   };
 
+  // Follow ties across barlines: a tied note is struck once, so its later
+  // written values are the same held key, not a fresh card.
+  const tieContinuations = new WeakMap<NoteEvent, Set<number>>();
+  const openTies = new Set<string>();
+  const tieKey = (event: NoteEvent, midi: number) => `${event.staff}|${event.voice}|${midi}`;
+  for (const measure of score.measures) {
+    const ordered = [...measure.events].sort((a, b) => a.onset - b.onset);
+    for (const event of ordered) {
+      if (event.rest || !event.pitches.length) continue;
+      if (event.tieStop) {
+        const continued = new Set<number>();
+        for (const pitch of event.pitches) {
+          const key = tieKey(event, pitch.midi);
+          if (openTies.has(key)) {
+            continued.add(pitch.midi);
+            openTies.delete(key);
+          }
+        }
+        if (continued.size) tieContinuations.set(event, continued);
+      }
+      if (event.tieStart) {
+        for (const pitch of event.pitches) openTies.add(tieKey(event, pitch.midi));
+      }
+    }
+  }
+
   return score.measures.map((measure) => {
     const byHandOnset = new Map<string, TimelineItem>();
 
     for (const event of measure.events) {
       if (event.rest || !event.pitches.length) continue;
-      const working = event.tieStop
-        ? event.pitches.filter((pitch) => {
-            const previous = measure.events.find(
-              (candidate) =>
-                !candidate.rest &&
-                candidate.pitches.some((p) => p.midi === pitch.midi) &&
-                candidate.onset < event.onset &&
-                (candidate.tieStart || candidate.onset + candidate.duration > event.onset),
-            );
-            return !previous;
-          })
-        : event.pitches;
+      const continued = tieContinuations.get(event);
+      const working = continued ? event.pitches.filter((pitch) => !continued.has(pitch.midi)) : event.pitches;
       if (!working.length) continue;
 
       let staffGroups: Array<{ staff: number; pitches: Pitch[] }>;

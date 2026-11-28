@@ -60,6 +60,14 @@ server, API route or function in the deployment.
 - Fingering is a generated starting suggestion, not a teacher's fingering.
 - The reader uses the first/most complete part of a score. Lyrics, dynamics, repeats and articulation marks are not charted.
 
+## Testing the reader
+
+`tests/omr` is an end-to-end accuracy loop for the reader. It writes down a known
+piece, draws it as sheet music with a real engraver, uploads only that picture
+through the page's own file picker, and compares the finger charts with the
+original notes. The current result and every image that failed are written to
+`.omr-qa/report.md`. See `tests/omr/README.md`; run it with `bun run test:omr`.
+
 ## Credits
 
 - OMR pipeline from [MusicOCR](https://github.com/pauldubois98/OpticalMusicRecognition), MIT; copisteria and the copista weights are Apache-2.0. Their notices are kept in `src/vendor/musicocr/`.
