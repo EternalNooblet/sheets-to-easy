@@ -9,6 +9,7 @@ import { BothView } from "./BothView";
 import { ExportDialog } from "./ExportDialog";
 import { ThemePicker } from "./ThemePicker";
 import { ChartLayoutPicker } from "./ChartLayoutPicker";
+import { PlayerBar } from "./PlayerBar";
 import {
   readChartLayout,
   writeChartLayout,
@@ -379,7 +380,11 @@ export default function App() {
               </div>
             </div>
 
-            <div className="mt-8">
+            <div className="sticky top-2 z-30 mt-6">
+              <PlayerBar charts={charts} />
+            </div>
+
+            <div className="mt-6">
               {view === "charts" ? <ChartsView charts={charts} layout={chartLayout} /> : null}
               {view === "sheet" ? <SheetView score={score} /> : null}
               {view === "both" ? (
