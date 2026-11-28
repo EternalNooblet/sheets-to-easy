@@ -70,6 +70,61 @@ function typeForDuration(quarters: number): string {
   return "quarter";
 }
 
+/** A written note value in quarters, or null for a type we do not know. */
+function typeQuarters(type: string, dots: number): number | null {
+  const base: Record<string, number> = {
+    breve: 8,
+    whole: 4,
+    half: 2,
+    quarter: 1,
+    eighth: 0.5,
+    "16th": 0.25,
+    "32nd": 0.125,
+    "64th": 0.0625,
+    "128th": 0.03125,
+  };
+  let value = base[type];
+  if (value === undefined) return null;
+  let add = value;
+  for (let i = 0; i < Math.min(3, dots); i += 1) {
+    add /= 2;
+    value += add;
+  }
+  return value;
+}
+
+/**
+ * The document's measures, as the children of each <measure> in writing order.
+ * The XML tree groups notes, backups and forwards by name, which loses the
+ * order that decides where a voice sits in a bar; this keeps it.
+ */
+function measureBlocks(xml: string): string[] {
+  const blocks: string[] = [];
+  const re = /<measure\b[^>]*>([\s\S]*?)<\/measure>/g;
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(xml))) blocks.push(match[1]);
+  return blocks;
+}
+
+function childTags(inner: string): string[] {
+  const tags: string[] = [];
+  const re = /<(\/?)([A-Za-z][\w.-]*)(?:[^>]*?)(\/?)>/g;
+  let depth = 0;
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(inner))) {
+    const closing = match[1] === "/";
+    const name = match[2];
+    const selfClosing = match[3] === "/";
+    if (closing) {
+      if (depth > 0) depth -= 1;
+      continue;
+    }
+    if (depth === 0) tags.push(name);
+    if (!selfClosing) depth += 1;
+  }
+  return tags;
+}
+
 function assemblePitch(note: AnyRecord): Pitch | null {
   const pitch = note.pitch as AnyRecord | undefined;
   if (!pitch) return null;
@@ -144,6 +199,13 @@ export function parseMusicXml(raw: Uint8Array, fileName: string, sourceKind: Sco
   let noteCount = 0;
   let truncated = false;
 
+  const blocks = measureBlocks(xml);
+  let partOffset = 0;
+  for (const candidate of parts) {
+    if (candidate === part) break;
+    partOffset += asArray(candidate.measure).length;
+  }
+
   for (let index = 0; index < measuresRaw.length; index += 1) {
     if (measures.length >= 120) {
       truncated = true;
@@ -183,21 +245,23 @@ export function parseMusicXml(raw: Uint8Array, fileName: string, sourceKind: Sco
     let lastVoice = 1;
     let lastStaff = 1;
 
-    for (const element of asArray(rawMeasure.note)) {
-      const note = element as AnyRecord;
-      if (note.grace !== undefined) continue;
-
+    // Add one note / rest at its onset; returns how much of the bar it takes.
+    const addNote = (note: AnyRecord, onset: number): number => {
+      if (note.grace !== undefined) return 0;
       const voice = Number(text(note.voice) || lastVoice) || 1;
       const staff = Number(text(note.staff) || lastStaff) || 1;
       const isChord = note.chord !== undefined;
       const durationDivisions = Number(text(note.duration) || 0) || 0;
-      const duration = durationDivisions / divisions;
-      const streamKey = `${staff}|${voice}`;
-      const streamCursor = cursors.get(streamKey) ?? 0;
-      const onset = isChord ? lastOnsets.get(streamKey) ?? streamCursor : streamCursor;
-      if (!isChord) cursors.set(streamKey, streamCursor + duration);
+      const rawDuration = durationDivisions / divisions;
+      const dots = asArray(note.dot).length;
+      const type = text(note.type).trim() || typeForDuration(rawDuration);
+      // The score may write on a coarse grid (see the writer's divisions).
+      // The written value is exact where the two agree; trust it then, so a
+      // 16th does not drift to 0.3 while its glyph says 16th.
+      const exact = typeQuarters(type, dots);
+      const duration =
+        exact !== null && Math.abs(exact - rawDuration) <= 0.13 ? exact : rawDuration;
 
-      lastOnsets.set(streamKey, onset);
       lastVoice = voice;
       lastStaff = staff;
 
@@ -209,8 +273,6 @@ export function parseMusicXml(raw: Uint8Array, fileName: string, sourceKind: Sco
       const tieStart = ties.includes("start");
       const tieStop = ties.includes("stop") || ties.includes("continue");
       const accidental = text(note.accidental).trim() || null;
-      const dots = asArray(note.dot).length;
-      const type = text(note.type).trim() || typeForDuration(duration);
 
       const key = `${staff}|${voice}|${onset.toFixed(4)}`;
       const existing = events.get(key);
@@ -220,27 +282,28 @@ export function parseMusicXml(raw: Uint8Array, fileName: string, sourceKind: Sco
         existing.tieStop ||= tieStop;
         existing.accidental ||= accidental;
         noteCount += 1;
-        continue;
+        return isChord ? 0 : duration;
       }
       if (rest) {
         const restKey = `rest|${staff}|${voice}|${onset.toFixed(4)}`;
-        if (events.has(restKey)) continue;
-        events.set(restKey, {
-          onset,
-          duration,
-          staff,
-          voice,
-          pitches: [],
-          rest: true,
-          type,
-          dots,
-          accidental: null,
-          tieStart: false,
-          tieStop: false,
-        });
-        continue;
+        if (!events.has(restKey)) {
+          events.set(restKey, {
+            onset,
+            duration,
+            staff,
+            voice,
+            pitches: [],
+            rest: true,
+            type,
+            dots,
+            accidental: null,
+            tieStart: false,
+            tieStop: false,
+          });
+        }
+        return isChord ? 0 : duration;
       }
-      if (!pitch) continue;
+      if (!pitch) return isChord ? 0 : duration;
 
       events.set(key, {
         onset,
@@ -256,6 +319,60 @@ export function parseMusicXml(raw: Uint8Array, fileName: string, sourceKind: Sco
         tieStop,
       });
       noteCount += 1;
+      return isChord ? 0 : duration;
+    };
+
+    // Measure children in written order, so <backup> and <forward> move the
+    // cursor where the score puts them. The XML tree alone cannot show that
+    // order; without it a rest before a voice or a gap inside one is lost and
+    // every later note in the bar starts too early.
+    const inner = blocks[partOffset + index];
+    const order = inner === undefined ? null : childTags(inner);
+    if (order) {
+      const notes = asArray(rawMeasure.note) as AnyRecord[];
+      const backups = asArray(rawMeasure.backup) as AnyRecord[];
+      const forwards = asArray(rawMeasure.forward) as AnyRecord[];
+      let noteIndex = 0;
+      let backupIndex = 0;
+      let forwardIndex = 0;
+      let cursor = 0;
+      let lastOnset = 0;
+      for (const tag of order) {
+        if (tag === "backup") {
+          const amount = Number(text(backups[backupIndex]?.duration) || 0) || 0;
+          backupIndex += 1;
+          cursor = Math.max(0, cursor - amount / divisions);
+        } else if (tag === "forward") {
+          const amount = Number(text(forwards[forwardIndex]?.duration) || 0) || 0;
+          forwardIndex += 1;
+          cursor += amount / divisions;
+        } else if (tag === "note") {
+          const note = notes[noteIndex];
+          noteIndex += 1;
+          if (!note) continue;
+          const isChord = note.chord !== undefined;
+          const onset = isChord ? lastOnset : cursor;
+          const used = addNote(note, onset);
+          if (!isChord) {
+            cursor += used;
+            lastOnset = onset;
+          }
+        }
+      }
+    } else {
+      for (const element of asArray(rawMeasure.note)) {
+        const note = element as AnyRecord;
+        if (note.grace !== undefined) continue;
+        const voice = Number(text(note.voice) || lastVoice) || 1;
+        const staff = Number(text(note.staff) || lastStaff) || 1;
+        const streamKey = `${staff}|${voice}`;
+        const streamCursor = cursors.get(streamKey) ?? 0;
+        const isChord = note.chord !== undefined;
+        const onset = isChord ? lastOnsets.get(streamKey) ?? streamCursor : streamCursor;
+        lastOnsets.set(streamKey, onset);
+        const used = addNote(note, onset);
+        if (!isChord) cursors.set(streamKey, streamCursor + used);
+      }
     }
 
     const sorted = [...events.values()].sort((a, b) => a.onset - b.onset || a.staff - b.staff || a.voice - b.voice);

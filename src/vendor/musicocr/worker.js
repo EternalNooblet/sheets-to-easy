@@ -10,7 +10,7 @@ self.onmessage = async (event) => {
   const message = event.data;
   if (message.task !== "recognize") return;
   try {
-    const read = await recognize("2m", message.image, {
+    const read = await recognize(message.size || "2m", message.image, {
       page: message.page,
       onProgress: (progress) =>
         self.postMessage({ id: message.id, type: "progress", progress }),

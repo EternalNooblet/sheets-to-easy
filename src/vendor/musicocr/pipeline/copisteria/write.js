@@ -2215,7 +2215,11 @@ export function writeTree(
 			div = lcm(div, d.d);
 		}
 	}
-	div = Math.min(div, 10080);
+	// A division that fits only the tuplets found (5, 7, …) cannot hold a
+	// plain 16th: 0.25 × 10 is not an integer, and rounding every duration
+	// shifts the whole bar. Keep a grid that holds 32nds, triplets, quintuplets
+	// and septuplets alike, so the written onsets stay exact.
+	div = Math.min(lcm(div, 3360), 10080);
 	const units = (q) => Math.max(0, pyRound(q.valueOf() * div));
 
 	plans.forEach((pl, n) => {
