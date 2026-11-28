@@ -13,11 +13,13 @@ const base = repoName.endsWith(".github.io") ? "/" : `/${repoName}`;
 const pkg = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8"));
 const repoUrl = `https://github.com/${owner}/${repoName}`;
 
+// Canonical and Open Graph URLs are absolute, so the site needs a stable origin
+// in every build (including local ones), not only on GitHub Pages.
+const site = process.env.SITE_URL ?? `https://${owner}.github.io`;
+
 export default defineConfig({
-  ...(onGitHubPages && {
-    site: `https://${owner}.github.io`,
-    base,
-  }),
+  site,
+  ...(onGitHubPages && { base }),
   integrations: [react()],
   vite: {
     plugins: [tailwindcss()],
