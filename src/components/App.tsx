@@ -222,10 +222,6 @@ export default function App() {
           <h1 className="text-balance font-serif text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl">
             Turn sheet music into easy piano finger charts.
           </h1>
-          <p className="mx-auto mt-4 max-w-xl text-pretty text-[15px] leading-relaxed text-ink/60 sm:text-base">
-            Add a scan, screenshot or PDF. The notes are read in your browser and turned into finger charts — then
-            export them as a PDF or images.
-          </p>
         </section>
 
         <div className="mx-auto mt-8 max-w-3xl sm:mt-10">
