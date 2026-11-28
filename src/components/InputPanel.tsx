@@ -2,6 +2,22 @@ import { useEffect, useRef, useState } from "react";
 
 const ACCEPT = ".musicxml,.xml,.mxl,text/xml,application/xml,application/vnd.recordare.musicxml+xml,application/vnd.recordare.musicxml";
 
+// Turn whatever is on the clipboard into a file the app can parse. Files copied
+// from a file manager usually arrive as a blob with a vague type, so look at
+// the bytes: ZIP means MXL, an XML prologue or score-partwise means MusicXML.
+async function scoreFileFromBlob(blob: Blob): Promise<File | null> {
+  if (blob.size === 0) return null;
+  const head = new Uint8Array(await blob.slice(0, 4).arrayBuffer());
+  if (head[0] === 0x50 && head[1] === 0x4b) {
+    return new File([blob], "pasted-score.mxl", { type: "application/zip" });
+  }
+  const prefix = await blob.slice(0, 512).text().catch(() => "");
+  if (prefix.includes("<score-partwise") || prefix.trimStart().startsWith("<?xml")) {
+    return new File([blob], "pasted-score.musicxml", { type: "application/vnd.recordare.musicxml+xml" });
+  }
+  return null;
+}
+
 export function InputPanel({
   busy,
   status,
@@ -20,6 +36,7 @@ export function InputPanel({
   const fileInput = useRef<HTMLInputElement>(null);
   const errorRef = useRef<HTMLDivElement>(null);
   const [dragging, setDragging] = useState(false);
+  const [pasteHint, setPasteHint] = useState<string | null>(null);
 
   // The panel is tall; a message below it can sit off-screen on a laptop.
   // Bring new errors into view so a click never looks like it did nothing.
@@ -30,6 +47,27 @@ export function InputPanel({
   function pickFile(file: File | undefined | null) {
     if (!file) return;
     onFile(file);
+  }
+
+  async function pasteFromClipboard() {
+    setPasteHint(null);
+    try {
+      if (!navigator.clipboard?.read) throw new Error("clipboard read unavailable");
+      const items = await navigator.clipboard.read();
+      for (const item of items) {
+        for (const type of item.types) {
+          const blob = await item.getType(type);
+          const file = await scoreFileFromBlob(blob);
+          if (file) {
+            pickFile(file);
+            return;
+          }
+        }
+      }
+      setPasteHint("The clipboard does not hold a MusicXML or MXL file. Images and PDFs need OMR, which this browser-only app does not run.");
+    } catch {
+      setPasteHint("Your browser did not allow clipboard access. Use Choose a file, or press Ctrl / ⌘ + V.");
+    }
   }
 
   return (
@@ -102,6 +140,17 @@ export function InputPanel({
               </button>
               <button
                 type="button"
+                onClick={pasteFromClipboard}
+                className="inline-flex items-center gap-2 rounded-xl border border-line bg-surface px-4 py-2.5 text-sm font-semibold text-ink transition hover:border-ink/25 hover:bg-paper"
+              >
+                <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8">
+                  <rect x="7" y="4" width="10" height="4" rx="1.5" />
+                  <path d="M9 6H6.5A1.5 1.5 0 0 0 5 7.5v12A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-12A1.5 1.5 0 0 0 17.5 6H15" />
+                </svg>
+                Paste file
+              </button>
+              <button
+                type="button"
                 onClick={onDemo}
                 className="inline-flex items-center gap-2 rounded-xl border border-line bg-surface px-4 py-2.5 text-sm font-semibold text-ink transition hover:border-ink/25 hover:bg-paper"
               >
@@ -111,6 +160,19 @@ export function InputPanel({
                 Try a sample
               </button>
             </div>
+
+            <p className="mt-3 text-xs text-ink/45">
+              You can also press{" "}
+              <kbd className="rounded border border-line bg-surface px-1.5 py-0.5 font-sans text-[11px]">Ctrl</kbd>
+              {" / "}
+              <kbd className="rounded border border-line bg-surface px-1.5 py-0.5 font-sans text-[11px]">⌘</kbd>
+              {" + "}
+              <kbd className="rounded border border-line bg-surface px-1.5 py-0.5 font-sans text-[11px]">V</kbd>
+              {" "}to paste a copied score.
+            </p>
+            {pasteHint ? (
+              <p className="mt-2 text-xs font-medium text-accent">{pasteHint}</p>
+            ) : null}
 
             <p className="mt-3 text-xs text-ink/45">
               Sheet music images and PDFs need an OMR service, which this browser-only app does not use.

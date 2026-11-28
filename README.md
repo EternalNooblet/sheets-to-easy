@@ -8,7 +8,7 @@ There is no server. Parsing, chart building, notation rendering and export all r
 
 ## What it does
 
-- **MusicXML in, finger charts out.** Drop a file or choose one; compressed MXL archives are unpacked in the browser.
+- **MusicXML in, finger charts out.** Drop, choose or paste a file; compressed MXL archives are unpacked in the browser.
 - **Piano-specific output.** Notes are split into right and left hands, chords become one card, and each key gets a finger number (1–5).
 - **Light, dark or system theme.** Follow the device by default or pick light/dark; the choice is remembered. Printed exports always stay on light paper.
 - **Two views plus an export view.** Finger charts, generated sheet music, or the two side by side.
