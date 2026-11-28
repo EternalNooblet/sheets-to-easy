@@ -17,6 +17,10 @@ import {
   type ResolvedTheme,
   type ThemeChoice,
 } from "../lib/theme";
+import { assetPath } from "../lib/paths";
+
+const STATIC_DEMO_ERROR =
+  "Sheet music recognition needs the app server, so it isn't available in this static GitHub Pages demo. Run the app locally to import sheet music.";
 
 const STAGES = [
   "Reading your file…",
@@ -127,11 +131,14 @@ export default function App() {
       try {
         const form = new FormData();
         form.append("file", file);
-        const response = await fetch("/api/recognize", { method: "POST", body: form });
+        const response = await fetch(assetPath("api/recognize"), { method: "POST", body: form });
         const data = (await response.json().catch(() => null)) as
           | { ok: true; score: Score }
           | { ok: false; error?: string; detail?: string }
           | null;
+        if (response.status === 404) {
+          throw new Error(STATIC_DEMO_ERROR);
+        }
         if (!response.ok || !data || !data.ok) {
           throw new Error((data && !data.ok && data.error) || "We could not read that sheet music.");
         }
@@ -156,7 +163,7 @@ export default function App() {
       setProcessing(true);
       startStages();
       try {
-        const response = await fetch("/api/recognize", {
+        const response = await fetch(assetPath("api/recognize"), {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ url }),
@@ -165,6 +172,9 @@ export default function App() {
           | { ok: true; score: Score }
           | { ok: false; error?: string; detail?: string }
           | null;
+        if (response.status === 404) {
+          throw new Error(STATIC_DEMO_ERROR);
+        }
         if (!response.ok || !data || !data.ok) {
           throw new Error((data && !data.ok && data.error) || "We could not download that sheet music.");
         }
@@ -187,7 +197,7 @@ export default function App() {
     try {
       setProcessing(true);
       startStages();
-      const response = await fetch("/samples/minuet-sample.png");
+      const response = await fetch(assetPath("samples/minuet-sample.png"));
       if (!response.ok) throw new Error("The sample could not be loaded.");
       const blob = await response.blob();
       const file = new File([blob], "minuet-in-g-sample.png", { type: "image/png" });

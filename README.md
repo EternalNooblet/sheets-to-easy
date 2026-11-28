@@ -48,6 +48,16 @@ npm run build
 npm start                 # PORT and HOST are respected
 ```
 
+### GitHub Pages
+
+Pushes to `main` build and deploy the site with `.github/workflows/deploy.yml` to
+`https://eternalnooblet.github.io/sheets-to-easy/`. The workflow sets `GITHUB_PAGES=true`,
+which switches Astro to a static build served from the `/sheets-to-easy` subpath.
+
+GitHub Pages only serves static files, so the Audiveris recognition endpoint
+(`POST /api/recognize`) is not available there: the interface loads, but importing
+sheet music needs the Node server (run it locally as above).
+
 ## Verification
 
 ```bash
