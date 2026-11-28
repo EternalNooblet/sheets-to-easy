@@ -148,11 +148,7 @@ export function InputPanel({
               </button>
             </div>
 
-            <p className="mt-3 text-xs text-ink/45">
-              You can also press <kbd className="rounded border border-line bg-surface px-1.5 py-0.5 font-sans text-[11px]">Ctrl</kbd>
-              {" / "}
-              <kbd className="rounded border border-line bg-surface px-1.5 py-0.5 font-sans text-[11px]">⌘</kbd> + <kbd className="rounded border border-line bg-surface px-1.5 py-0.5 font-sans text-[11px]">V</kbd> anywhere on this page.
-            </p>
+            <p className="mt-3 text-xs text-ink/45">Use Ctrl+V anywhere on the page.</p>
             {pasteHint ? (
               <p className="mt-2 text-xs font-medium text-accent">
                 Your browser did not allow clipboard access. Press Ctrl / ⌘ + V instead.
