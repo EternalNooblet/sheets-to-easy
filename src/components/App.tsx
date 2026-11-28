@@ -156,39 +156,6 @@ export default function App() {
     [processing, processSheet],
   );
 
-  const processUrl = useCallback(
-    async (url: string) => {
-      if (processing) return;
-      setError(null);
-      setProcessing(true);
-      setOmrStage("Downloading the link…");
-      try {
-        const response = await fetch(url, { mode: "cors" });
-        if (!response.ok) throw new Error(`That link returned HTTP ${response.status}.`);
-        const blob = await response.blob();
-        if (blob.size > MAX_FILE_BYTES) throw new Error("That file is larger than 25 MB.");
-        const head = new Uint8Array(await blob.slice(0, 16).arrayBuffer());
-        const kind = detectSheetKind(head);
-        if (!kind) throw new Error("That link is not a PDF or an image of sheet music.");
-        let base = "";
-        try {
-          base = decodeURIComponent(new URL(url).pathname.split("/").pop() || "");
-        } catch {
-          base = "";
-        }
-        setProcessing(false);
-        setOmrStage(null);
-        await processSheet(blob, base || `linked-sheet.${kind === "pdf" ? "pdf" : "png"}`, kind);
-      } catch (caught) {
-        setProcessing(false);
-        setOmrStage(null);
-        const message = caught instanceof Error ? caught.message : "That link could not be downloaded.";
-        setError(`${message} If the site blocks cross-origin downloads, save the file and upload it instead.`);
-      }
-    },
-    [processing, processSheet],
-  );
-
   const trySample = useCallback(async () => {
     if (processing) return;
     setError(null);
@@ -267,7 +234,6 @@ export default function App() {
             status={omrStage ?? STAGES[stage]}
             error={error}
             onFile={(file) => void processFile(file)}
-            onUrl={(url) => void processUrl(url)}
             onDemo={() => void trySample()}
             onDismissError={() => setError(null)}
           />
@@ -378,7 +344,7 @@ export default function App() {
                 {
                   n: "01",
                   title: "Add your sheet music",
-                  body: "Upload a file, paste a screenshot or drop in a link. A phone photo works if it is straight and sharp.",
+                  body: "Upload a file, paste a screenshot or drag one in. A phone photo works if it is straight and sharp.",
                   icon: (
                     <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15" strokeLinecap="round" strokeLinejoin="round" />
                   ),

@@ -7,7 +7,6 @@ export function InputPanel({
   status,
   error,
   onFile,
-  onUrl,
   onDemo,
   onDismissError,
 }: {
@@ -15,14 +14,12 @@ export function InputPanel({
   status: string;
   error: string | null;
   onFile: (file: File) => void;
-  onUrl: (url: string) => void;
   onDemo: () => void;
   onDismissError: () => void;
 }) {
   const fileInput = useRef<HTMLInputElement>(null);
   const errorRef = useRef<HTMLDivElement>(null);
   const [dragging, setDragging] = useState(false);
-  const [url, setUrl] = useState("");
   const [pasteHint, setPasteHint] = useState(false);
 
   // The panel is tall; a message below it can sit off-screen on a laptop.
@@ -59,12 +56,6 @@ export function InputPanel({
     } catch {
       setPasteHint(true);
     }
-  }
-
-  function submitUrl() {
-    const trimmed = url.trim();
-    if (!trimmed) return;
-    onUrl(/^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`);
   }
 
   return (
@@ -169,38 +160,6 @@ export function InputPanel({
             ) : null}
           </>
         )}
-      </div>
-
-      <div className="mt-3 flex flex-col gap-2 rounded-2xl border border-line/80 bg-paper-2/30 p-3 sm:flex-row sm:items-center">
-        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-ink/45">
-          <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8">
-            <path d="M10 13a5 5 0 0 0 7.1.1l2-2a5 5 0 0 0-7.1-7.1L11 5" strokeLinecap="round" />
-            <path d="M14 11a5 5 0 0 0-7.1-.1l-2 2A5 5 0 0 0 12 20l1-1" strokeLinecap="round" />
-          </svg>
-          Use a link
-        </div>
-        <div className="flex flex-1 flex-col gap-2 sm:flex-row">
-          <input
-            type="url"
-            value={url}
-            onChange={(event) => setUrl(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") submitUrl();
-            }}
-            disabled={busy}
-            placeholder="https://example.com/sheet-music.pdf"
-            aria-label="Link to a sheet music image or PDF"
-            className="min-w-0 flex-1 rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm outline-none transition placeholder:text-ink/30 focus:border-accent focus:ring-2 focus:ring-accent/15 disabled:opacity-60"
-          />
-          <button
-            type="button"
-            onClick={submitUrl}
-            disabled={busy || !url.trim()}
-            className="rounded-xl border border-ink bg-ink px-4 py-2.5 text-sm font-semibold text-paper transition hover:bg-ink/85 disabled:border-line disabled:bg-line/60 disabled:text-ink/40"
-          >
-            Read link
-          </button>
-        </div>
       </div>
 
       {error ? (

@@ -2,7 +2,7 @@
 
 Turn sheet music into easy-to-read piano finger charts — entirely in your browser.
 
-Add a PDF page, a photo or screenshot, paste an image, or link to an image/PDF. The notes are read on your device with optical music recognition (OMR), a beginner-friendly fingering is worked out, and every note and chord gets a keyboard card: which key to press, with which hand and which finger. Charts can be exported as PDF or images, with an optional side-by-side view of the sheet music **redrawn from the notes that were actually read** (the input is never copied into the export).
+Add a PDF page, a photo or screenshot, or paste an image. The notes are read on your device with optical music recognition (OMR), a beginner-friendly fingering is worked out, and every note and chord gets a keyboard card: which key to press, with which hand and which finger. Charts can be exported as PDF or images, with an optional side-by-side view of the sheet music **redrawn from the notes that were actually read** (the input is never copied into the export).
 
 There is no backend: PDF rendering, OMR, chart building, notation and export all run in the browser, and GitHub Pages serves the same static build.
 
@@ -11,7 +11,6 @@ There is no backend: PDF rendering, OMR, chart building, notation and export all
 - **PDF files** (rendered with pdf.js, up to 12 pages)
 - **Image files**: PNG, JPG, WEBP, GIF, BMP, TIFF
 - **Pasted images** from the clipboard
-- **Links to images** and **links to PDFs** (subject to the host's CORS policy)
 
 ## Outputs
 
@@ -57,7 +56,6 @@ server, API route or function in the deployment.
 
 - OMR is best effort. Clean, printed scores work best; handwriting, dense piano music and poor photos are harder. Check the redrawn sheet music before relying on the charts.
 - Up to 25 MB per file and 12 PDF pages per import; scores are capped at 120 measures.
-- Links are fetched by your browser, so a site that blocks cross-origin requests cannot be imported directly — download the file and upload it instead.
 - Fingering is a generated starting suggestion, not a teacher's fingering.
 - The reader uses the first/most complete part of a score. Lyrics, dynamics, repeats and articulation marks are not charted.
 
