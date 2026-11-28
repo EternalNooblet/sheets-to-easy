@@ -22,6 +22,10 @@ import { assetPath } from "../lib/paths";
 const STATIC_DEMO_ERROR =
   "Sheet music recognition needs the app server, so it isn't available in this static GitHub Pages demo. Run the app locally to import sheet music.";
 
+// The Pages workflow sets this to "false" so the UI explains the limitation
+// instead of sending uploads to an endpoint that only exists on the server.
+const RECOGNITION_AVAILABLE = import.meta.env.PUBLIC_RECOGNITION_AVAILABLE !== "false";
+
 const STAGES = [
   "Reading your file…",
   "Finding the staves…",
@@ -110,6 +114,10 @@ export default function App() {
     async (file: File) => {
       if (processing) return;
       setError(null);
+      if (!RECOGNITION_AVAILABLE) {
+        setError(STATIC_DEMO_ERROR);
+        return;
+      }
       if (file.size > 25 * 1024 * 1024) {
         setError("That file is larger than 25 MB. Try a smaller file or one page at a time.");
         return;
@@ -159,6 +167,10 @@ export default function App() {
     async (url: string) => {
       if (processing) return;
       setError(null);
+      if (!RECOGNITION_AVAILABLE) {
+        setError(STATIC_DEMO_ERROR);
+        return;
+      }
       setScore(null);
       setProcessing(true);
       startStages();
