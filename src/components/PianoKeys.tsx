@@ -28,10 +28,12 @@ type Key = {
   index: number;
 };
 
-function buildKeys(minMidi: number, maxMidi: number, width: number) {
+function buildKeys(minMidi: number, maxMidi: number, width: number, compact = false) {
   const startOctave = Math.max(0, Math.min(7, Math.floor(minMidi / 12) - 1));
-  const endOctave = Math.min(8, Math.max(Math.floor(maxMidi / 12), startOctave + 1));
-  const octaves = Math.max(2, endOctave - startOctave + 1);
+  const endOctave = compact
+    ? Math.min(8, Math.max(Math.floor(maxMidi / 12) - 1, startOctave))
+    : Math.min(8, Math.max(Math.floor(maxMidi / 12), startOctave + 1));
+  const octaves = compact ? Math.max(1, endOctave - startOctave + 1) : Math.max(2, endOctave - startOctave + 1);
   const whiteCount = octaves * 7;
   const whiteWidth = width / whiteCount;
   const keys: Key[] = [];
@@ -79,16 +81,19 @@ export function PianoKeys({
   hand,
   width = 300,
   height = 108,
+  compact = false,
 }: {
   notes: ChartNote[];
   hand: Hand;
   width?: number;
   height?: number;
+  /** Trim the keyboard to the octaves the chord actually uses. */
+  compact?: boolean;
 }) {
   if (!notes.length) return null;
   const minMidi = Math.min(...notes.map((note) => note.pitch.midi));
   const maxMidi = Math.max(...notes.map((note) => note.pitch.midi));
-  const { keys, blackKeys, whiteWidth } = buildKeys(minMidi, maxMidi, width);
+  const { keys, blackKeys, whiteWidth } = buildKeys(minMidi, maxMidi, width, compact);
   const blackHeight = height * 0.6;
   const byMidi = new Map<number, ChartNote>();
   for (const note of notes) byMidi.set(note.pitch.midi, note);

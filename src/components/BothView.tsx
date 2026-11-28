@@ -1,6 +1,7 @@
 import type { ChartMeasure } from "../lib/fingering";
+import type { ChartLayoutId } from "../lib/chartLayout";
 import type { Score } from "../lib/score";
-import { ChartCard } from "./ChartCard";
+import { ChartBoard } from "./ChartBoard";
 import { SheetMusic } from "./SheetMusic";
 
 function chunkCharts(charts: ChartMeasure[], size: number): ChartMeasure[][] {
@@ -18,13 +19,20 @@ function chunkCharts(charts: ChartMeasure[], size: number): ChartMeasure[][] {
   return chunks;
 }
 
-export function BothView({ charts, score }: { charts: ChartMeasure[]; score: Score }) {
+export function BothView({
+  charts,
+  score,
+  layout,
+}: {
+  charts: ChartMeasure[];
+  score: Score;
+  layout: ChartLayoutId;
+}) {
   const chunks = chunkCharts(charts, 4);
   return (
     <div className="space-y-6">
       {chunks.map((chunk, index) => {
         const measures = chunk.map((item) => item.measure);
-        const events = chunk.flatMap((item) => item.events);
         const from = measures[0]?.number;
         const to = measures[measures.length - 1]?.number;
         return (
@@ -34,16 +42,14 @@ export function BothView({ charts, score }: { charts: ChartMeasure[]; score: Sco
                 Measures {from}
                 {to && to !== from ? `–${to}` : ""}
               </h3>
-              <span className="text-xs text-ink/40">{events.length} finger charts</span>
+              <span className="text-xs text-ink/40">Sheet music and finger charts</span>
             </div>
-            <div className="grid gap-6 lg:grid-cols-2">
+            <div className="grid gap-6 xl:grid-cols-2">
               <div className="min-w-0 rounded-xl border border-line/70 bg-paper/50 p-3">
                 <SheetMusic score={score} measures={measures} width={520} />
               </div>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {events.map((event) => (
-                  <ChartCard key={event.id} event={event} />
-                ))}
+              <div className="min-w-0">
+                <ChartBoard charts={chunk} layout={layout} compact />
               </div>
             </div>
           </section>

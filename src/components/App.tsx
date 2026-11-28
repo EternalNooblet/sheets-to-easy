@@ -8,6 +8,12 @@ import { SheetView } from "./SheetView";
 import { BothView } from "./BothView";
 import { ExportDialog } from "./ExportDialog";
 import { ThemePicker } from "./ThemePicker";
+import { ChartLayoutPicker } from "./ChartLayoutPicker";
+import {
+  readChartLayout,
+  writeChartLayout,
+  type ChartLayoutId,
+} from "../lib/chartLayout";
 import {
   APPEARANCE_STORAGE_KEY,
   applyAppearance,
@@ -63,6 +69,7 @@ export default function App() {
   const [omrStage, setOmrStage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [view, setView] = useState<View>("charts");
+  const [chartLayout, setChartLayout] = useState<ChartLayoutId>(() => readChartLayout());
   const [exportOpen, setExportOpen] = useState(false);
   const [appearance, setAppearance] = useState<Appearance>(() => readAppearance());
   const [systemDark, setSystemDark] = useState<boolean>(() => systemPrefersDark());
@@ -100,6 +107,10 @@ export default function App() {
   useEffect(() => {
     applyAppearance(appearance, resolvedTheme);
   }, [appearance, resolvedTheme]);
+
+  useEffect(() => {
+    writeChartLayout(chartLayout);
+  }, [chartLayout]);
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-color-scheme: dark)");
@@ -330,8 +341,12 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-                <div className="inline-flex rounded-xl border border-line bg-paper p-1" role="tablist" aria-label="Choose a view">
+              <div className="mt-6 flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
+                <div
+                  className="inline-flex flex-wrap rounded-xl border border-line bg-paper p-1"
+                  role="tablist"
+                  aria-label="Choose a view"
+                >
                   {(
                     [
                       ["charts", "Finger charts"],
@@ -353,13 +368,23 @@ export default function App() {
                     </button>
                   ))}
                 </div>
+                {view !== "sheet" ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="pl-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-ink/45">
+                      Chart style
+                    </span>
+                    <ChartLayoutPicker value={chartLayout} onChange={setChartLayout} />
+                  </div>
+                ) : null}
               </div>
             </div>
 
             <div className="mt-8">
-              {view === "charts" ? <ChartsView charts={charts} /> : null}
+              {view === "charts" ? <ChartsView charts={charts} layout={chartLayout} /> : null}
               {view === "sheet" ? <SheetView score={score} /> : null}
-              {view === "both" ? <BothView charts={charts} score={score} /> : null}
+              {view === "both" ? (
+                <BothView charts={charts} score={score} layout={chartLayout} />
+              ) : null}
             </div>
           </section>
         ) : (
