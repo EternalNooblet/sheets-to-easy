@@ -6,6 +6,14 @@
   <img src="https://raw.githubusercontent.com/EternalNooblet/sheets-to-easy/main/public/og/og-image-1200x630.png" alt="Sheets to Easy" width="800">
 </p>
 
+<p align="center">
+  
+
+https://github.com/user-attachments/assets/71b983b1-4b25-4ddb-8580-3395ba790f71
+
+
+</p>
+
 Turn sheet music into easy-to-read piano finger charts — entirely in your browser.
 
 Drop in a PDF page, photo or screenshot, or paste an image. The notes are read on your device with optical music recognition, a beginner-friendly fingering is worked out, and the result is shown as finger charts: which key to press, with which hand and which finger. Switch instantly between chord snapshots, a piano roll, a shared-axis roll and a beat grid, then export as PDF or PNG. A side-by-side view shows the sheet music redrawn from the notes that were actually read.
