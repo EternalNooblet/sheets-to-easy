@@ -21,9 +21,9 @@ import { addedDets, applyEdits, boxKey, resultOf, stavesOf } from "./edit.js";
 // Where the models are served: VITE_MODELS_URL when set at build time (another
 // host), else the site's own models/ folder.
 const MODELS_URL = (() => {
-	const url =
-		import.meta.env?.VITE_MODELS_URL ||
-		`${import.meta.env?.BASE_URL ?? "/"}models/`;
+	const base = import.meta.env?.BASE_URL ?? "/";
+	const local = `${base.endsWith("/") ? base : `${base}/`}models/`;
+	const url = import.meta.env?.VITE_MODELS_URL || local;
 	return url.endsWith("/") ? url : `${url}/`;
 })();
 // The Android / iOS app: only some models are inside it (see bundled.js), the
