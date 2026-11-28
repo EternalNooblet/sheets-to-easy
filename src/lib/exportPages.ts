@@ -17,14 +17,12 @@ export type ExportPageData = {
 const CHART_PAGE_SIZE: Record<ChartLayoutId, number> = {
   snapshot: 4,
   roll: 3,
-  shared: 3,
   grid: 12,
 };
 
 const BOTH_PAGE_SIZE: Record<ChartLayoutId, number> = {
   snapshot: 3,
   roll: 4,
-  shared: 4,
   grid: 8,
 };
 

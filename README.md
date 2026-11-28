@@ -16,17 +16,17 @@ https://github.com/user-attachments/assets/71b983b1-4b25-4ddb-8580-3395ba790f71
 
 Turn sheet music into easy-to-read piano finger charts — entirely in your browser.
 
-Drop in a PDF page, photo or screenshot, or paste an image. The notes are read on your device with optical music recognition, a beginner-friendly fingering is worked out, and the result is shown as finger charts: which key to press, with which hand and which finger. Switch instantly between chord snapshots, a piano roll, a shared-axis roll and a beat grid, then export as PDF or PNG. A side-by-side view shows the sheet music redrawn from the notes that were actually read.
+Drop in a PDF page, photo or screenshot, or paste an image. The notes are read on your device with optical music recognition, a beginner-friendly fingering is worked out, and the result is shown as finger charts: which key to press, with which hand and which finger. Switch instantly between chord snapshots, a piano roll and a beat grid, then export as PDF, PNG or a Standard MIDI file. A side-by-side view shows the sheet music redrawn from the notes that were actually read.
 
 No backend. PDF rendering, OMR, chart building, notation and export all run client-side, and GitHub Pages serves the same static build.
 
 ## Features
 
 - **Inputs:** PDF (up to 12 pages), PNG/JPG/WEBP/GIF/BMP/TIFF, or pasted images.
-- **Charts:** four styles, with right/left hand and finger numbers throughout.
+- **Charts:** three styles, with right/left hand and finger numbers throughout.
 - **Playback:** play the extracted notes on a thin scrubable timeline, with piano, e-piano, organ, strings and music box sounds synthesised in the browser.
 - **Sheet view:** redrawn with VexFlow from the recognised notes, alone or beside the charts.
-- **Export:** A4 landscape PDF or PNG in any style; multi-page PNGs are zipped.
+- **Export:** A4 landscape PDF, PNG in any style, or a Standard MIDI file with a piano track per hand; multi-page PNGs are zipped.
 - **Theme:** light, dark or system, remembered.
 
 ## How it works
@@ -34,7 +34,7 @@ No backend. PDF rendering, OMR, chart building, notation and export all run clie
 1. The browser renders PDF pages (`pdfjs-dist`) or decodes the image.
 2. The [MusicOCR](https://github.com/pauldubois98/OpticalMusicRecognition) pipeline (`src/vendor/musicocr`) runs in a Web Worker via ONNX Runtime Web — WebGPU where available, WebAssembly elsewhere. ~16 MB of models live in `public/models` and are cached after the first page.
 3. Notes are mapped to the app model (`src/lib/omr.ts`), fingering is generated (`src/lib/fingering.ts`), notation is drawn with VexFlow (`src/components/SheetMusic.tsx`).
-4. Exports are snapshotted with `html-to-image`, assembled with jsPDF and zipped with fflate.
+4. Exports are snapshotted with `html-to-image`, assembled with jsPDF and zipped with fflate. MIDI exports are written directly as Standard MIDI File events (`src/lib/midi.ts`).
 
 ## Setup
 

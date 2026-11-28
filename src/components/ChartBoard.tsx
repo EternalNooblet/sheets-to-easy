@@ -47,12 +47,7 @@ export function ChartBoard({
       ) : layout === "grid" ? (
         <BeatGridChart charts={charts} width={width} compact={tight} />
       ) : (
-        <PianoRollChart
-          charts={charts}
-          width={width}
-          compact={compact}
-          shared={layout === "shared"}
-        />
+        <PianoRollChart charts={charts} width={width} compact={compact} />
       )}
     </div>
   );

@@ -1,13 +1,11 @@
 import type { ReactNode } from "react";
 import type { ChartEvent, ChartMeasure, Hand } from "../lib/fingering";
-import { groupChartsForLayout, measureQuarters } from "../lib/chartLayout";
+import { buildRollRows, groupChartsForLayout, measureQuarters } from "../lib/chartLayout";
 import { durationName, isBlackKey, shortHandLabel } from "../lib/score";
 import { handTone } from "../lib/handTone";
 
 const HEADER_H = 24;
 const HEADER_H_COMPACT = 20;
-const LANE_GAP = 12;
-const LANE_GAP_COMPACT = 8;
 const BOTTOM_PAD = 10;
 const BOTTOM_PAD_COMPACT = 6;
 const TAG_W = 16;
@@ -26,7 +24,6 @@ type MeasureTime = {
 type TimeMap = {
   measures: MeasureTime[];
   scale: number;
-  totalQuarters: number;
 };
 
 function clamp(value: number, min: number, max: number): number {
@@ -35,36 +32,6 @@ function clamp(value: number, min: number, max: number): number {
 
 function pitchName(midi: number): string {
   return `C${Math.floor(midi / 12) - 1}`;
-}
-
-function noteMidis(events: ChartEvent[]): number[] {
-  return events.flatMap((event) => event.notes.map((note) => note.pitch.midi));
-}
-
-function pitchWindow(events: ChartEvent[], pad = 2, minSpan = 12) {
-  const midis = noteMidis(events);
-  if (!midis.length) {
-    return { min: 60, max: 71, span: 12, empty: true };
-  }
-  let min = Math.min(...midis) - pad;
-  let max = Math.max(...midis) + pad;
-  let span = max - min + 1;
-  if (span < minSpan) {
-    const extra = minSpan - span;
-    min -= Math.floor(extra / 2);
-    max += Math.ceil(extra / 2);
-  }
-  min = Math.max(0, min);
-  max = Math.min(127, max);
-  span = max - min + 1;
-  return { min, max, span, empty: false };
-}
-
-function laneHeightFor(span: number, compact: boolean, narrow: boolean): number {
-  const per = compact ? 9 : narrow ? 11 : 14;
-  const min = compact ? 62 : narrow ? 72 : 92;
-  const max = compact ? 150 : narrow ? 170 : 220;
-  return clamp(span * per, min, max);
 }
 
 function buildTimes(system: ChartMeasure[], left: number, width: number): TimeMap {
@@ -83,7 +50,7 @@ function buildTimes(system: ChartMeasure[], left: number, width: number): TimeMa
     cursor += quarters;
     return item;
   });
-  return { measures, scale, totalQuarters };
+  return { measures, scale };
 }
 
 function KeyRow({
@@ -223,74 +190,6 @@ function RollNotes({
   return <g>{nodes}</g>;
 }
 
-function HandTag({
-  hand,
-  top,
-  height,
-  compact,
-}: {
-  hand: Hand;
-  top: number;
-  height: number;
-  compact: boolean;
-}) {
-  const tone = handTone(hand);
-  const centerY = top + height / 2;
-  return (
-    <text
-      x={TAG_W / 2}
-      y={centerY}
-      transform={`rotate(-90 ${TAG_W / 2} ${centerY})`}
-      textAnchor="middle"
-      dominantBaseline="central"
-      fontSize={compact ? 7 : 8}
-      fontWeight={700}
-      letterSpacing="0.08em"
-      fill={tone.accent}
-    >
-      {compact ? (hand === "right" ? "R" : "L") : shortHandLabel(hand)}
-    </text>
-  );
-}
-
-function EmptyLane({
-  hand,
-  top,
-  height,
-  width,
-  compact,
-}: {
-  hand: Hand;
-  top: number;
-  height: number;
-  width: number;
-  compact: boolean;
-}) {
-  return (
-    <g>
-      <HandTag hand={hand} top={top} height={height} compact={compact} />
-      <rect
-        x={TAG_W + RAIL_W + 4}
-        y={top + 2}
-        width={width - TAG_W - RAIL_W - 4 - RIGHT_PAD}
-        height={height - 4}
-        rx={4}
-        fill="none"
-        stroke="var(--color-line)"
-        strokeDasharray="3 4"
-      />
-      <text
-        x={TAG_W + RAIL_W + 12}
-        y={top + height / 2 + 3}
-        fontSize={compact ? 7 : 8}
-        fill="var(--chart-muted)"
-      >
-        {shortHandLabel(hand)} rests
-      </text>
-    </g>
-  );
-}
-
 function LaneGrid({
   top,
   height,
@@ -352,12 +251,10 @@ function RollHeader({
   times,
   width,
   compact,
-  shared,
 }: {
   times: TimeMap;
   width: number;
   compact: boolean;
-  shared: boolean;
 }) {
   return (
     <g>
@@ -396,7 +293,7 @@ function RollHeader({
           </g>
         );
       })}
-      {shared && width >= 520 ? (
+      {width >= 520 ? (
         <g transform={`translate(${width - 108}, ${compact ? 3 : 4})`} fontSize={compact ? 6 : 7}>
           <rect
             x={0}
@@ -442,214 +339,7 @@ function RollHeader({
   );
 }
 
-function SeparateRollSystem({
-  system,
-  width,
-  compact,
-}: {
-  system: ChartMeasure[];
-  width: number;
-  compact: boolean;
-}) {
-  const rightEvents = system.flatMap((chart) =>
-    chart.events.filter((event) => event.hand === "right"),
-  );
-  const leftEvents = system.flatMap((chart) =>
-    chart.events.filter((event) => event.hand === "left"),
-  );
-  const narrow = width < 560;
-  const headerH = compact || narrow ? HEADER_H_COMPACT : HEADER_H;
-  const laneGap = compact || narrow ? LANE_GAP_COMPACT : LANE_GAP;
-  const bottomPad = compact || narrow ? BOTTOM_PAD_COMPACT : BOTTOM_PAD;
-  const minSpan = narrow ? 10 : 12;
-  const rightWindow = pitchWindow(rightEvents, 2, minSpan);
-  const leftWindow = pitchWindow(leftEvents, 2, minSpan);
-  const emptyHeight = compact || narrow ? 26 : 34;
-  const rightHeight = rightWindow.empty
-    ? emptyHeight
-    : laneHeightFor(rightWindow.span, compact, narrow);
-  const leftHeight = leftWindow.empty
-    ? emptyHeight
-    : laneHeightFor(leftWindow.span, compact, narrow);
-  const height = headerH + rightHeight + laneGap + leftHeight + bottomPad;
-  const left = TAG_W + RAIL_W + 4;
-  const times = buildTimes(system, left, width);
-
-  const rightY = (midi: number): PitchCell | null => {
-    if (rightWindow.empty) return null;
-    const semitone = rightHeight / rightWindow.span;
-    return { top: headerH + (rightWindow.max - midi) * semitone, height: semitone };
-  };
-  const leftTop = headerH + rightHeight + laneGap;
-  const leftY = (midi: number): PitchCell | null => {
-    if (leftWindow.empty) return null;
-    const semitone = leftHeight / leftWindow.span;
-    return { top: leftTop + (leftWindow.max - midi) * semitone, height: semitone };
-  };
-
-  return (
-    <svg
-      width={width}
-      height={height}
-      viewBox={`0 0 ${width} ${height}`}
-      role="img"
-      aria-label={`Right and left hand piano rolls for measures ${system[0].measure.number} to ${system[system.length - 1].measure.number}`}
-      style={{ display: "block", maxWidth: "100%", height: "auto" }}
-    >
-      <RollHeader times={times} width={width} compact={compact || narrow} shared={false} />
-
-      {rightWindow.empty ? (
-        <EmptyLane hand="right" top={headerH} height={rightHeight} width={width} compact={compact} />
-      ) : (
-        <g>
-          <HandTag hand="right" top={headerH} height={rightHeight} compact={compact} />
-          {Array.from({ length: rightWindow.span }, (_, index) => {
-            const midi = rightWindow.max - index;
-            const semitone = rightHeight / rightWindow.span;
-            return (
-              <KeyRow
-                key={`right-key-${midi}`}
-                x={TAG_W}
-                y={headerH + index * semitone}
-                height={semitone}
-                midi={midi}
-                compact={compact}
-              />
-            );
-          })}
-          <rect
-            x={left}
-            y={headerH}
-            width={width - left - RIGHT_PAD}
-            height={rightHeight}
-            fill="var(--color-paper)"
-            stroke="var(--color-line)"
-            strokeWidth={0.9}
-            rx={3}
-          />
-          <LaneGrid top={headerH} height={rightHeight} width={width} times={times} />
-          {Array.from({ length: rightWindow.span }, (_, index) => {
-            const midi = rightWindow.max - index;
-            if (((midi % 12) + 12) % 12 !== 0) return null;
-            const semitone = rightHeight / rightWindow.span;
-            const y = headerH + index * semitone + semitone;
-            return (
-              <line
-                key={`right-c-${midi}`}
-                x1={left}
-                x2={width - RIGHT_PAD}
-                y1={y}
-                y2={y}
-                stroke="var(--key-line)"
-                strokeWidth={0.7}
-                opacity={0.16}
-              />
-            );
-          })}
-          <RollNotes
-            events={rightEvents}
-            hand="right"
-            times={times}
-            yForMidi={rightY}
-            compact={compact}
-          />
-        </g>
-      )}
-
-      {leftWindow.empty ? (
-        <EmptyLane hand="left" top={leftTop} height={leftHeight} width={width} compact={compact} />
-      ) : (
-        <g>
-          <HandTag hand="left" top={leftTop} height={leftHeight} compact={compact} />
-          {Array.from({ length: leftWindow.span }, (_, index) => {
-            const midi = leftWindow.max - index;
-            const semitone = leftHeight / leftWindow.span;
-            return (
-              <KeyRow
-                key={`left-key-${midi}`}
-                x={TAG_W}
-                y={leftTop + index * semitone}
-                height={semitone}
-                midi={midi}
-                compact={compact}
-              />
-            );
-          })}
-          <rect
-            x={left}
-            y={leftTop}
-            width={width - left - RIGHT_PAD}
-            height={leftHeight}
-            fill="var(--color-paper)"
-            stroke="var(--color-line)"
-            strokeWidth={0.9}
-            rx={3}
-          />
-          <LaneGrid top={leftTop} height={leftHeight} width={width} times={times} />
-          {Array.from({ length: leftWindow.span }, (_, index) => {
-            const midi = leftWindow.max - index;
-            if (((midi % 12) + 12) % 12 !== 0) return null;
-            const semitone = leftHeight / leftWindow.span;
-            const y = leftTop + index * semitone + semitone;
-            return (
-              <line
-                key={`left-c-${midi}`}
-                x1={left}
-                x2={width - RIGHT_PAD}
-                y1={y}
-                y2={y}
-                stroke="var(--key-line)"
-                strokeWidth={0.7}
-                opacity={0.16}
-              />
-            );
-          })}
-          <RollNotes
-            events={leftEvents}
-            hand="left"
-            times={times}
-            yForMidi={leftY}
-            compact={compact}
-          />
-        </g>
-      )}
-    </svg>
-  );
-}
-
-type SharedRow = { kind: "pitch"; midi: number } | { kind: "break" };
-
-function buildSharedRows(events: ChartEvent[], pad = 2, maxGap = 5): SharedRow[] {
-  const midis = [...new Set(noteMidis(events))].sort((a, b) => a - b);
-  if (!midis.length) return [];
-  const min = Math.max(0, midis[0] - pad);
-  const max = Math.min(127, midis[midis.length - 1] + pad);
-  const used = new Set(midis);
-  const rows: SharedRow[] = [];
-  let cursor = min;
-
-  while (cursor <= max) {
-    if (used.has(cursor)) {
-      rows.push({ kind: "pitch", midi: cursor });
-      cursor += 1;
-      continue;
-    }
-    let end = cursor;
-    while (end + 1 <= max && !used.has(end + 1)) end += 1;
-    const run = end - cursor + 1;
-    if (run > maxGap) {
-      rows.push({ kind: "break" });
-    } else {
-      for (let midi = cursor; midi <= end; midi += 1) {
-        rows.push({ kind: "pitch", midi });
-      }
-    }
-    cursor = end + 1;
-  }
-  return rows;
-}
-
-function SharedRollSystem({
+function RollSystem({
   system,
   width,
   compact,
@@ -659,7 +349,7 @@ function SharedRollSystem({
   compact: boolean;
 }) {
   const events = system.flatMap((chart) => chart.events);
-  const rows = buildSharedRows(events);
+  const rows = buildRollRows(events);
   if (!rows.length) return null;
   const narrow = width < 560;
   const headerH = compact || narrow ? HEADER_H_COMPACT : HEADER_H;
@@ -697,10 +387,10 @@ function SharedRollSystem({
       height={height}
       viewBox={`0 0 ${width} ${height}`}
       role="img"
-      aria-label={`Shared piano roll for measures ${system[0].measure.number} to ${system[system.length - 1].measure.number}`}
+      aria-label={`Piano roll for measures ${system[0].measure.number} to ${system[system.length - 1].measure.number}`}
       style={{ display: "block", maxWidth: "100%", height: "auto" }}
     >
-      <RollHeader times={times} width={width} compact={compact || narrow} shared />
+      <RollHeader times={times} width={width} compact={compact || narrow} />
 
       <text
         x={TAG_W / 2}
@@ -732,7 +422,7 @@ function SharedRollSystem({
           const band = breakTops.get(index);
           if (!band) return null;
           return (
-            <g key={`shared-break-${index}`}>
+            <g key={`roll-break-${index}`}>
               <rect
                 x={TAG_W}
                 y={band.top}
@@ -766,7 +456,7 @@ function SharedRollSystem({
         if (!cell) return null;
         return (
           <KeyRow
-            key={`shared-key-${row.midi}`}
+            key={`roll-key-${row.midi}`}
             x={TAG_W}
             y={cell.top}
             height={cell.height}
@@ -781,7 +471,7 @@ function SharedRollSystem({
       {[...cells.entries()].map(([midi, cell]) =>
         ((midi % 12) + 12) % 12 === 0 ? (
           <line
-            key={`shared-c-${midi}`}
+            key={`roll-c-${midi}`}
             x1={left}
             x2={width - RIGHT_PAD}
             y1={cell.top + cell.height}
@@ -813,16 +503,14 @@ function SharedRollSystem({
 
 export function PianoRollChart({
   charts,
-  shared = false,
   width,
   compact = false,
 }: {
   charts: ChartMeasure[];
-  shared?: boolean;
   width: number;
   compact?: boolean;
 }) {
-  const systems = groupChartsForLayout(charts, shared ? "shared" : "roll", width);
+  const systems = groupChartsForLayout(charts, "roll", width);
   return (
     <div className="space-y-4">
       {systems.map((system, index) => (
@@ -832,11 +520,7 @@ export function PianoRollChart({
           className="overflow-hidden rounded-2xl border border-line bg-surface"
           style={{ width: "100%", boxSizing: "border-box" }}
         >
-          {shared ? (
-            <SharedRollSystem system={system} width={width} compact={compact} />
-          ) : (
-            <SeparateRollSystem system={system} width={width} compact={compact} />
-          )}
+          <RollSystem system={system} width={width} compact={compact} />
         </section>
       ))}
     </div>

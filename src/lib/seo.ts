@@ -58,7 +58,7 @@ export function appJsonLd() {
       "PDF, photo and clipboard input",
       "On-device optical music recognition",
       "Right- and left-hand fingering",
-      "PDF and PNG export",
+      "PDF, PNG and MIDI export",
       "Sheet music redrawn beside the charts",
     ],
     screenshot: OG_IMAGE_URL,

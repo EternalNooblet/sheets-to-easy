@@ -422,7 +422,7 @@ export default function App() {
                 {
                   n: "03",
                   title: "Play or export",
-                  body: "Finger charts show up here, or you can save them as PDF or PNG.",
+                  body: "Finger charts show up here, or you can save them as PDF, PNG or MIDI.",
                   icon: (
                     <>
                       <path d="M12 4v11m0 0l-4-4m4 4l4-4" strokeLinecap="round" strokeLinejoin="round" />

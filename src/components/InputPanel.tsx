@@ -141,7 +141,10 @@ export function InputPanel({
                 <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8">
                   <path d="M8 5.5v13l10-6.5-10-6.5z" strokeLinejoin="round" />
                 </svg>
-                Try a sample
+                <span className="flex flex-col items-start leading-tight">
+                  <span>Try a sample</span>
+                  <span className="text-[10px] font-normal text-ink/45">Minuet in G</span>
+                </span>
               </button>
             </div>
 
