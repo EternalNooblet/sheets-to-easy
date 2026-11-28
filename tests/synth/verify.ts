@@ -207,11 +207,8 @@ for (const preset of SYNTH_PRESETS) {
 // Every preset schedules the right oscillator stack and can be stopped twice.
 for (const preset of SYNTH_PRESETS) {
   const { ctx, stop } = render(preset);
-  assert.equal(
-    ctx.oscillators.length,
-    preset.partials.length,
-    `${preset.id} creates one oscillator per partial`,
-  );
+  const voices = ctx.oscillators.length - (preset.vibrato ? 1 : 0);
+  assert.equal(voices, preset.partials.length, `${preset.id} creates one oscillator per partial`);
   for (const osc of ctx.oscillators) {
     assert.notEqual(osc.startedAt, null, `${preset.id} starts every oscillator`);
     assert.notEqual(osc.stoppedAt, null, `${preset.id} stops every oscillator`);
@@ -297,4 +294,45 @@ assert.ok(
   assert.ok(tail.time > 1, "808 tail rings for about a second");
 }
 
-console.log(`OK: ${SYNTH_PRESETS.length} presets schedule cleanly; brass, horn, sax, 303 and 808 behave as intended`);
+// ---- Meow: nasal vowel sweep, falling pitch, wobble ----------------------
+
+{
+  const preset = getPreset("meow");
+  assert.equal(preset.group, "critters", "meow lives with the critters");
+  assert.equal(preset.filter?.type, "bandpass", "meow is nasal rather than full-range");
+  assert.ok((preset.filter?.q ?? 0) >= 4, "meow filter rings like a formant");
+  assert.ok(preset.filterEnvelope, "meow opens its vowel on the attack");
+  assert.ok((preset.filterEnvelope?.hold ?? 0) > 0, "meow holds the m before the vowel");
+  assert.ok(preset.pitchEnvelope && preset.pitchEnvelope.ratio > 1, "meow starts high and falls into the note");
+  assert.ok(preset.vibrato, "meow has a wobble");
+
+  const { ctx } = render(preset, 62);
+  const [formant] = ctx.filters;
+  const [closed, stillClosed, open, settled] = formant.frequency.events;
+  assert.ok(closed.value < 350, "meow starts on a low nasal murmur");
+  assert.ok((preset.envelope.attack ?? 0) > preset.filterEnvelope!.hold!, "the vowel is louder than the m");
+  assert.equal(stillClosed.time, preset.filterEnvelope!.hold, "the murmur is held closed");
+  assert.equal(open.type, "linear");
+  assert.ok(open.value > 1800, "the vowel opens bright and nasal");
+  assert.ok(settled.value < open.value && settled.value > closed.value, "the ow settles between murmur and vowel");
+  assert.equal(ctx.oscillators.length, preset.partials.length + 1, "meow adds one vibrato LFO");
+  const lfo = ctx.oscillators[ctx.oscillators.length - 1];
+  assert.equal(lfo.type, "sine", "vibrato is a smooth sine");
+  assert.ok(lfo.frequency.value > 4, "vibrato wobbles several times a second");
+
+  const [lfoGain] = [...lfo.outputs] as FakeGain[];
+  const wave = lfoGain.gain.events;
+  const depth = wave[wave.length - 1];
+  assert.equal(depth.type, "linear", "vibrato fades in to full depth");
+  assert.equal(depth.value, preset.vibrato!.depth, "vibrato reaches its configured depth");
+  assert.equal(wave[0].value, 0, "vibrato starts silent so the attack stays in tune");
+  assert.equal(lfoGain.outputs.size, preset.partials.length, "one wobble bends every oscillator");
+
+  const [osc] = ctx.oscillators;
+  const hz = midiToHz(62);
+  assert.ok(osc.frequency.events[0].value > hz, "meow scoops down onto the note");
+  assert.ok(Math.abs(osc.frequency.events[1].value - hz) < 0.5, "meow settles on the note");
+  assert.equal(ctx.sources.length, 1, "meow has a breathy rasp");
+}
+
+console.log(`OK: ${SYNTH_PRESETS.length} presets schedule cleanly; brass, horn, sax, meow, 303 and 808 behave as intended`);

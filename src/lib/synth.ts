@@ -1,8 +1,8 @@
 /**
  * A tiny Web Audio synth. Each preset is a handful of oscillators with an
- * ADSR envelope, an optional filter with its own envelope, and optional pitch,
- * breath and click transients — enough to tell a piano from an organ, a sax or
- * an 808 without shipping any samples.
+ * ADSR envelope, an optional filter with its own envelope, optional vibrato,
+ * and optional pitch, breath and click transients — enough to tell a piano from
+ * an organ, a sax, an 808 or a cat without shipping any samples.
  */
 
 export type SynthPresetId =
@@ -15,14 +15,16 @@ export type SynthPresetId =
   | "horn"
   | "sax"
   | "tb-303"
-  | "tr-808";
+  | "tr-808"
+  | "meow";
 
-export type SynthGroupId = "keys" | "orchestral" | "electronic";
+export type SynthGroupId = "keys" | "orchestral" | "electronic" | "critters";
 
 export const SYNTH_GROUPS: { id: SynthGroupId; label: string }[] = [
   { id: "keys", label: "Keys" },
   { id: "orchestral", label: "Orchestral" },
   { id: "electronic", label: "Electronic" },
+  { id: "critters", label: "Critters" },
 ];
 
 export type SynthPartial = {
@@ -54,6 +56,11 @@ export type FilterEnvelope = {
   /** Fraction of `amount` that stays open while the key is held. */
   sustain: number;
   /**
+   * Seconds the cutoff stays at its base before the sweep opens, which reads as
+   * a consonant (a closed "m" or "b") ahead of the vowel.
+   */
+  hold?: number;
+  /**
    * How strongly velocity pushes the cutoff open. Omit for the gentle default;
    * a large value turns velocity into a 303-style accent.
    */
@@ -64,6 +71,18 @@ export type FilterEnvelope = {
 export type PitchEnvelope = {
   ratio: number;
   time: number;
+};
+
+/** Pitch wobble, in cents, that fades in after the note has sounded. */
+export type Vibrato = {
+  /** Wobble rate in Hz. */
+  rate: number;
+  /** Peak deviation in cents. */
+  depth: number;
+  /** Seconds to hold steady before the wobble starts. */
+  delay: number;
+  /** Seconds the wobble takes to reach full depth. Defaults to 0.12. */
+  fade?: number;
 };
 
 /** A short filtered noise transient that sits under the note's attack. */
@@ -92,6 +111,7 @@ export type SynthPreset = {
   filter: SynthFilter | null;
   filterEnvelope?: FilterEnvelope;
   pitchEnvelope?: PitchEnvelope;
+  vibrato?: Vibrato;
   breath?: Breath;
   click?: Click;
   /** Gentle tanh saturation, 0–1, applied after the filter. */
@@ -254,6 +274,30 @@ export const SYNTH_PRESETS: SynthPreset[] = [
     transpose: -12,
     level: 0.38,
   },
+  {
+    id: "meow",
+    label: "Meow",
+    group: "critters",
+    hint: "A bright, insistent kitten: nasal murmur, quick vowel, eager wobble.",
+    partials: [
+      { wave: "sawtooth", ratio: 1, level: 0.65 },
+      { wave: "sawtooth", ratio: 1, level: 0.3, detune: 9 },
+      { wave: "square", ratio: 2, level: 0.1, detune: -6 },
+    ],
+    envelope: { attack: 0.09, decay: 0.18, sustain: 0.7, release: 0.22 },
+    filter: { type: "bandpass", frequency: 300, q: 6 },
+    filterEnvelope: { amount: 2200, attack: 0.05, decay: 0.3, sustain: 0.3, hold: 0.07 },
+    pitchEnvelope: { ratio: 1.16, time: 0.19 },
+    vibrato: { rate: 8, depth: 45, delay: 0.12 },
+    breath: {
+      level: 0.06,
+      attack: 0.1,
+      decay: 0.22,
+      filter: { type: "bandpass", frequency: 2300, q: 0.8 },
+    },
+    drive: 0.28,
+    level: 0.28,
+  },
 ];
 
 export const DEFAULT_PRESET: SynthPresetId = "piano";
@@ -362,9 +406,12 @@ export function startVoice(
         : 0.6 + velocity * 0.8;
       const opened = safeFrequency(ctx, base + filterEnv.amount * accent);
       const held = safeFrequency(ctx, base + filterEnv.amount * filterEnv.sustain * accent);
+      const hold = filterEnv.hold ?? 0;
+      const openAt = t0 + hold;
       filter.frequency.setValueAtTime(base, t0);
-      filter.frequency.linearRampToValueAtTime(opened, t0 + filterEnv.attack);
-      filter.frequency.linearRampToValueAtTime(held, t0 + filterEnv.attack + filterEnv.decay);
+      if (hold > 0) filter.frequency.setValueAtTime(base, openAt);
+      filter.frequency.linearRampToValueAtTime(opened, openAt + filterEnv.attack);
+      filter.frequency.linearRampToValueAtTime(held, openAt + filterEnv.attack + filterEnv.decay);
     } else {
       filter.frequency.value = base;
     }
@@ -429,6 +476,23 @@ export function startVoice(
     return osc;
   });
 
+  let lfo: OscillatorNode | null = null;
+  let lfoGain: GainNode | null = null;
+  if (preset.vibrato) {
+    const { rate, depth, delay, fade = 0.12 } = preset.vibrato;
+    lfo = ctx.createOscillator();
+    lfo.type = "sine";
+    lfo.frequency.value = rate;
+    lfoGain = ctx.createGain();
+    lfoGain.gain.setValueAtTime(0, t0);
+    lfoGain.gain.setValueAtTime(0, t0 + delay);
+    lfoGain.gain.linearRampToValueAtTime(depth, t0 + delay + fade);
+    lfo.connect(lfoGain);
+    for (const osc of oscillators) lfoGain.connect(osc.detune);
+    lfo.start(t0);
+    lfo.stop(endAt);
+  }
+
   const noiseSources: AudioBufferSourceNode[] = [];
 
   if (preset.breath) {
@@ -478,6 +542,7 @@ export function startVoice(
     filter?.disconnect();
     drive?.disconnect();
     trim?.disconnect();
+    lfoGain?.disconnect();
     onEnded?.();
   };
 
@@ -499,6 +564,13 @@ export function startVoice(
     for (const osc of oscillators) {
       try {
         osc.stop(now + 0.08);
+      } catch {
+        /* already stopped */
+      }
+    }
+    if (lfo) {
+      try {
+        lfo.stop(now + 0.08);
       } catch {
         /* already stopped */
       }
