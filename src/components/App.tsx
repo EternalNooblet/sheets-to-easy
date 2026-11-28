@@ -384,13 +384,6 @@ export default function App() {
                 </article>
               ))}
             </div>
-            <div className="mt-5 flex items-center gap-2 rounded-2xl border border-line/70 bg-paper-2/50 px-4 py-3 text-xs text-ink/50">
-              <svg viewBox="0 0 24 24" className="h-4 w-4 flex-none" fill="none" stroke="currentColor" strokeWidth="1.6">
-                <circle cx="12" cy="12" r="9" />
-                <path d="M12 8v5m0 3h.01" strokeLinecap="round" />
-              </svg>
-              Best results: a flat, well-lit scan at 300 DPI, or a PDF exported from notation software. Photos of thick books and very small print are harder to read.
-            </div>
           </section>
         )}
       </main>
