@@ -1,6 +1,6 @@
 # Sheets to Easy
 
-[**GitHub**](https://github.com/EternalNooblet/sheets-to-easy) · [**Live demo**](https://eternalnooblet.github.io/sheets-to-easy/)
+[**Live demo**](https://eternalnooblet.github.io/sheets-to-easy/)
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/EternalNooblet/sheets-to-easy/main/public/og/og-image-1200x630.png" alt="Sheets to Easy" width="800">
