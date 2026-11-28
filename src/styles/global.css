@@ -1,0 +1,180 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-serif: "Georgia", "Times New Roman", serif;
+
+  --color-ink: #171512;
+  --color-paper: #fbf8f1;
+  --color-paper-2: #f4efe3;
+  --color-surface: #ffffff;
+  --color-line: #ded5c3;
+  --color-accent: #c2410c;
+  --color-accent-hover: #a8370a;
+  --color-accent-soft: #ffedd5;
+  --color-on-accent: #fffdf8;
+  --color-teal: #0f766e;
+  --color-teal-soft: #ccfbf1;
+  --color-plum: #7e22ce;
+}
+
+:root {
+  --logo-bg: #171512;
+  --logo-key: #fbf8f1;
+
+  --hand-right: #c2410c;
+  --hand-right-bg: #fff7ed;
+  --hand-right-border: #f3c9ab;
+  --hand-right-on: #fffdf8;
+  --hand-left: #0f766e;
+  --hand-left-bg: #f0fdfa;
+  --hand-left-border: #b8e3dd;
+  --hand-left-on: #fffdf8;
+  --chart-muted: #7b7161;
+
+  --key-white: #fffdf8;
+  --key-line: #3f3a32;
+  --key-black: #2a2722;
+  --key-label: #9a8f7d;
+}
+
+.dark {
+  --color-ink: #f4efe5;
+  --color-paper: #12100d;
+  --color-paper-2: #1b1813;
+  --color-surface: #1e1a15;
+  --color-line: #3b352b;
+
+  --color-accent: #f97316;
+  --color-accent-hover: #fb923c;
+  --color-accent-soft: #3a2114;
+  --color-on-accent: #1a1208;
+
+  --color-teal: #5eead4;
+  --color-teal-soft: #12332e;
+  --color-plum: #d8b4fe;
+
+  --logo-bg: #f4efe5;
+  --logo-key: #1a1712;
+
+  --hand-right: #fb923c;
+  --hand-right-bg: #2b1a10;
+  --hand-right-border: #5b3a22;
+  --hand-right-on: #1a1208;
+  --hand-left: #2dd4bf;
+  --hand-left-bg: #0f2421;
+  --hand-left-border: #1e4f48;
+  --hand-left-on: #06201c;
+  --chart-muted: #b3a898;
+
+  --key-white: #ece6da;
+  --key-line: #6d6456;
+  --key-black: #1b1813;
+  --key-label: #8f8576;
+
+  color-scheme: dark;
+}
+
+html {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  color-scheme: light;
+  -webkit-font-smoothing: antialiased;
+}
+
+html.dark {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-image:
+    radial-gradient(900px 420px at 8% -8%, rgba(194, 65, 12, 0.07), transparent 70%),
+    radial-gradient(700px 380px at 96% 2%, rgba(15, 118, 110, 0.06), transparent 70%);
+  background-repeat: no-repeat;
+}
+
+.dark body {
+  background-image:
+    radial-gradient(900px 420px at 8% -8%, rgba(249, 115, 22, 0.1), transparent 70%),
+    radial-gradient(700px 380px at 96% 2%, rgba(45, 212, 191, 0.07), transparent 70%);
+}
+
+::selection {
+  background: #fed7aa;
+  color: #171512;
+}
+
+.dark ::selection {
+  background: #7c2d12;
+  color: #fff7ed;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+@keyframes spin-slow {
+  to { transform: rotate(360deg); }
+}
+
+.spinner {
+  animation: spin-slow 0.9s linear infinite;
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.rise {
+  animation: rise 0.35s ease-out both;
+}
+
+.sheet-render {
+  background: #fffdf8;
+  border-radius: 8px;
+}
+
+.sheet-render svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.piano-key-white {
+  fill: var(--key-white);
+  stroke: var(--key-line);
+  stroke-width: 1.1;
+}
+
+.piano-key-black {
+  fill: var(--key-black);
+  stroke: var(--key-black);
+  stroke-width: 0.8;
+}
+
+/* Exports are always printed on light paper, whatever theme the app is in. */
+.export-page {
+  --hand-right: #c2410c;
+  --hand-right-bg: #fff7ed;
+  --hand-right-border: #f3c9ab;
+  --hand-right-on: #fffdf8;
+  --hand-left: #0f766e;
+  --hand-left-bg: #f0fdfa;
+  --hand-left-border: #b8e3dd;
+  --hand-left-on: #fffdf8;
+  --chart-muted: #7b7161;
+  --key-white: #fffdf8;
+  --key-line: #3f3a32;
+  --key-black: #2a2722;
+  --key-label: #9a8f7d;
+  color-scheme: light;
+}
