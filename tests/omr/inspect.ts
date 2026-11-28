@@ -38,7 +38,7 @@ type Entry = {
   error: string | null;
 };
 
-const OUT = resolve(import.meta.dir, "../../.omr-qa");
+const OUT = resolve(import.meta.dir, process.env.OMR_OUT ?? "../../.omr-qa");
 const reportPath = resolve(OUT, "report.json");
 const command = process.argv[2] ?? "report";
 

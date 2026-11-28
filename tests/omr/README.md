@@ -96,6 +96,13 @@ VRV_FONT=Bravura bun tests/omr/run.ts   # engrave with a different music font
 VRV_SPACING=14 bun tests/omr/run.ts     # tighter staff spacing (default 16)
 ```
 
+To test a deployed copy without touching the local report:
+
+```bash
+APP_URL=https://eternalnooblet.github.io/sheets-to-easy/ \
+OMR_OUT=/tmp/omr-prod bun tests/omr/run.ts --only=ties
+```
+
 The machine-readable result is `.omr-qa/report.json`; a short readable summary
 is `.omr-qa/report.md` (also printed in the terminal). `.omr-qa/meta.json`
 records the commit, seed, random-piece count, font, spacing and threshold, so a

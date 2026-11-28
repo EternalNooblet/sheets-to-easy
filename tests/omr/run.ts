@@ -16,7 +16,7 @@ import { randomCases } from "./fuzz";
 import { renderScoreImageVerovio } from "./verovio";
 
 const ROOT = resolve(import.meta.dir);
-const OUT = resolve(ROOT, "../../.omr-qa");
+const OUT = resolve(ROOT, process.env.OMR_OUT ?? "../../.omr-qa");
 
 // Build the small VexFlow renderer page once per run, so the harness always
 // draws with the current renderer code.
@@ -230,7 +230,7 @@ const markdown = [
   "",
 ].join("\n");
 writeFileSync(resolve(OUT, "report.md"), markdown);
-console.log(`\nReport written to .omr-qa/report.md and .omr-qa/report.json`);
+console.log(`\nReport written to ${OUT}/report.md and ${OUT}/report.json`);
 const passed = overall.exact / Math.max(1, overall.events) >= threshold / 100;
 console.log(`${passed ? "PASS" : "FAIL"}: ${overall.exactPct}% exact note events, target ${threshold}%`);
 if (!passed) process.exitCode = 1;
