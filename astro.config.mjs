@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { defineConfig } from "astro/config";
 import react from "@astrojs/react";
 import tailwindcss from "@tailwindcss/vite";
@@ -9,6 +10,9 @@ const owner = process.env.GITHUB_REPOSITORY_OWNER ?? "EternalNooblet";
 const repoName = process.env.GITHUB_REPOSITORY?.split("/")[1] ?? "sheets-to-easy";
 const base = repoName.endsWith(".github.io") ? "/" : `/${repoName}`;
 
+const pkg = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8"));
+const repoUrl = `https://github.com/${owner}/${repoName}`;
+
 export default defineConfig({
   ...(onGitHubPages && {
     site: `https://${owner}.github.io`,
@@ -17,6 +21,10 @@ export default defineConfig({
   integrations: [react()],
   vite: {
     plugins: [tailwindcss()],
+    define: {
+      __APP_VERSION__: JSON.stringify(pkg.version),
+      __REPO_URL__: JSON.stringify(repoUrl),
+    },
   },
   server: {
     host: true,
