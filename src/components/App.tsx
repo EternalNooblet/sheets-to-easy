@@ -349,7 +349,7 @@ export default function App() {
                 {
                   n: "02",
                   title: "We read the notes",
-                  body: "The app finds the staves, notes and rhythm, then works out the fingering in your browser.",
+                  body: "The app figures out piano fingering.",
                   icon: (
                     <>
                       <path d="M9 18V6l10-2v12" strokeLinecap="round" strokeLinejoin="round" />
