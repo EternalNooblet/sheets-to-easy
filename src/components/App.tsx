@@ -334,10 +334,7 @@ export default function App() {
         ) : (
           <section id="how-it-works" className="mt-16 scroll-mt-8">
             <div className="mb-6 flex items-end justify-between gap-4 border-b border-line pb-4">
-              <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink/40">From page to piano</p>
-                <h2 className="mt-1 font-serif text-2xl font-semibold">Three steps, no music theory needed</h2>
-              </div>
+              <h2 className="font-serif text-2xl font-semibold">Three steps</h2>
             </div>
             <div className="grid gap-4 md:grid-cols-3">
               {[
