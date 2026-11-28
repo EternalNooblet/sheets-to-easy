@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { toBlob } from "html-to-image";
 import type { ChartMeasure } from "../lib/fingering";
 import type { Score } from "../lib/score";
+import type { ChartLayoutId } from "../lib/chartLayout";
+import { CHART_LAYOUTS } from "../lib/chartLayout";
 import { buildExportPages, type ExportLayout } from "../lib/exportPages";
 import { ExportPage } from "./ExportPage";
 
@@ -44,21 +46,33 @@ export function ExportDialog({
   onClose,
   score,
   charts,
+  chartLayout,
 }: {
   open: boolean;
   onClose: () => void;
   score: Score;
   charts: ChartMeasure[];
+  chartLayout: ChartLayoutId;
 }) {
   const [format, setFormat] = useState<Format>("pdf");
   const [layout, setLayout] = useState<ExportLayout>("charts");
-  const [job, setJob] = useState<{ format: Format; layout: ExportLayout; pages: ReturnType<typeof buildExportPages> } | null>(null);
+  const [chartStyle, setChartStyle] = useState<ChartLayoutId>(chartLayout);
+  const [job, setJob] = useState<{
+    format: Format;
+    layout: ExportLayout;
+    chartStyle: ChartLayoutId;
+    pages: ReturnType<typeof buildExportPages>;
+  } | null>(null);
   const [progress, setProgress] = useState<{ done: number; total: number; label: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [finished, setFinished] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
 
-  const pages = useMemo(() => buildExportPages(charts, layout), [charts, layout]);
+  const pages = useMemo(
+    () => buildExportPages(charts, layout, chartStyle),
+    [charts, layout, chartStyle],
+  );
+  const selectedStyle = CHART_LAYOUTS.find((style) => style.id === chartStyle) ?? CHART_LAYOUTS[1];
   const exporting = job !== null;
 
   useEffect(() => {
@@ -104,7 +118,10 @@ export function ExportDialog({
         if (cancelled) return;
         setProgress({ done: total, total, label: "Saving your file" });
         const slug = slugify(score.title);
-        const suffix = job.layout === "both" ? "charts-and-sheet" : "finger-charts";
+        const suffix =
+          job.layout === "both"
+            ? `${job.chartStyle}-charts-and-sheet`
+            : `${job.chartStyle}-finger-charts`;
 
         if (job.format === "pdf") {
           const { jsPDF } = await import("jspdf");
@@ -155,7 +172,7 @@ export function ExportDialog({
     if (exporting) return;
     setError(null);
     setFinished(false);
-    setJob({ format, layout, pages });
+    setJob({ format, layout, chartStyle, pages });
   }
 
   return (
@@ -170,7 +187,7 @@ export function ExportDialog({
           role="dialog"
           aria-modal="true"
           aria-labelledby="export-title"
-          className="rise w-full max-w-lg overflow-hidden rounded-3xl border border-line bg-paper shadow-2xl"
+          className="rise flex max-h-[calc(100vh-2rem)] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-line bg-paper shadow-2xl"
         >
           <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4 sm:px-6">
             <div>
@@ -178,7 +195,7 @@ export function ExportDialog({
                 Export your finger charts
               </h2>
               <p className="mt-0.5 text-sm text-ink/55">
-                {pages.length} {pages.length === 1 ? "page" : "pages"} · A4 landscape
+                {pages.length} {pages.length === 1 ? "page" : "pages"} · A4 landscape · {selectedStyle.label}
               </p>
             </div>
             <button
@@ -194,7 +211,7 @@ export function ExportDialog({
             </button>
           </div>
 
-          <div className="space-y-5 px-5 py-5 sm:px-6">
+          <div className="space-y-5 overflow-y-auto px-5 py-5 sm:px-6">
             <fieldset disabled={exporting}>
               <legend className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-ink/45">File type</legend>
               <div className="grid grid-cols-2 gap-2.5">
@@ -238,6 +255,33 @@ export function ExportDialog({
             </fieldset>
 
             <fieldset disabled={exporting}>
+              <legend className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-ink/45">Chart style</legend>
+              <div
+                className="inline-flex flex-wrap rounded-xl border border-line bg-paper p-1"
+                role="group"
+                aria-label="Export chart style"
+              >
+                {CHART_LAYOUTS.map((style) => (
+                  <button
+                    key={style.id}
+                    type="button"
+                    aria-pressed={chartStyle === style.id}
+                    title={style.description}
+                    onClick={() => setChartStyle(style.id)}
+                    className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
+                      chartStyle === style.id
+                        ? "bg-ink text-paper shadow-sm"
+                        : "text-ink/55 hover:text-ink"
+                    }`}
+                  >
+                    {style.label}
+                  </button>
+                ))}
+              </div>
+              <p className="mt-2 text-xs leading-relaxed text-ink/55">{selectedStyle.description}</p>
+            </fieldset>
+
+            <fieldset disabled={exporting}>
               <legend className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-ink/45">Pages</legend>
               <div className="space-y-2.5">
                 <label
@@ -251,7 +295,9 @@ export function ExportDialog({
                   </span>
                   <span>
                     <span className="block text-sm font-semibold">Finger charts only</span>
-                    <span className="block text-xs leading-relaxed text-ink/55">A clean card for every note and chord.</span>
+                    <span className="block text-xs leading-relaxed text-ink/55">
+                      Just the charts, in the style you picked.
+                    </span>
                   </span>
                 </label>
                 <label
@@ -266,7 +312,7 @@ export function ExportDialog({
                   <span>
                     <span className="block text-sm font-semibold">Finger charts + sheet music</span>
                     <span className="block text-xs leading-relaxed text-ink/55">
-                      Side by side with the sheet music we drew from the notes we read.
+                      The chart style beside the sheet music we drew from the notes we read.
                     </span>
                   </span>
                 </label>
@@ -341,6 +387,7 @@ export function ExportDialog({
               score={score}
               page={page}
               layout={job.layout}
+              chartStyle={job.chartStyle}
               index={index}
               total={job.pages.length}
             />

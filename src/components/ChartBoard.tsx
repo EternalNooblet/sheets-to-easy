@@ -9,10 +9,13 @@ export function ChartBoard({
   charts,
   layout,
   compact = false,
+  print = false,
 }: {
   charts: ChartMeasure[];
   layout: ChartLayoutId;
   compact?: boolean;
+  /** Print/export mode: snapshot columns wrap instead of scrolling. */
+  print?: boolean;
 }) {
   const [width, setWidth] = useState(compact ? 560 : 960);
   const ref = useRef<HTMLDivElement | null>(null);
@@ -40,7 +43,7 @@ export function ChartBoard({
   return (
     <div ref={ref} className="min-w-0" style={{ width: "100%", overflow: "hidden" }}>
       {layout === "snapshot" ? (
-        <SnapshotChart charts={charts} width={width} compact={tight} />
+        <SnapshotChart charts={charts} width={width} compact={tight} print={print} />
       ) : layout === "grid" ? (
         <BeatGridChart charts={charts} width={width} compact={tight} />
       ) : (

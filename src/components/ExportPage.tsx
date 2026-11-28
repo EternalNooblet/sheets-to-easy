@@ -1,32 +1,36 @@
 import type { Score } from "../lib/score";
 import { keySignatureName } from "../lib/score";
 import type { ExportLayout, ExportPageData } from "../lib/exportPages";
-import { ChartCard } from "./ChartCard";
+import type { ChartLayoutId } from "../lib/chartLayout";
+import { CHART_LAYOUTS } from "../lib/chartLayout";
+import { ChartBoard } from "./ChartBoard";
 import { SheetMusic } from "./SheetMusic";
 
 export function ExportPage({
   score,
   page,
   layout,
+  chartStyle,
   index,
   total,
 }: {
   score: Score;
   page: ExportPageData;
   layout: ExportLayout;
+  chartStyle: ChartLayoutId;
   index: number;
   total: number;
 }) {
-  const count = page.events.length;
   const both = layout === "both";
-  const columns = both ? (count <= 6 ? 2 : 3) : 4;
-  const cardSize = both ? (count <= 6 ? "export" : "mini") : "export";
+  const style = CHART_LAYOUTS.find((item) => item.id === chartStyle) ?? CHART_LAYOUTS[1];
+  const eventCount = page.charts.reduce((sum, chart) => sum + chart.events.length, 0);
 
   return (
     <div
       data-export-page
       data-page-measures={page.measures.map((measure) => measure.number).join(",")}
-      data-page-events={page.events.length}
+      data-page-events={eventCount}
+      data-page-style={chartStyle}
       className="export-page"
       style={{
         width: 1123,
@@ -80,7 +84,7 @@ export function ExportPage({
         </div>
         <div style={{ textAlign: "right", fontSize: 10, color: "#7b7161", flex: "none", lineHeight: 1.5 }}>
           <div style={{ fontWeight: 600, color: "#2b2721" }}>
-            {both ? "Finger charts + sheet music" : "Piano finger charts"}
+            {both ? `Sheet music + ${style.label}` : `${style.label} finger charts`}
           </div>
           <div>
             Page {index + 1} of {total}
@@ -102,34 +106,18 @@ export function ExportPage({
           >
             <SheetMusic score={score} measures={page.measures} width={480} />
           </div>
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
-              gap: 8,
-              alignContent: "start",
-              minWidth: 0,
-            }}
-          >
-            {page.events.map((event) => (
-              <ChartCard key={event.id} event={event} size={cardSize} />
-            ))}
+          <div style={{ minWidth: 0, minHeight: 0, overflow: "hidden" }}>
+            <ChartBoard
+              charts={page.charts}
+              layout={chartStyle}
+              compact
+              print
+            />
           </div>
         </div>
       ) : (
-        <div
-          style={{
-            flex: 1,
-            minHeight: 0,
-            display: "grid",
-            gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
-            gap: 11,
-            alignContent: "start",
-          }}
-        >
-          {page.events.map((event) => (
-            <ChartCard key={event.id} event={event} size="export" />
-          ))}
+        <div style={{ flex: 1, minHeight: 0, overflow: "hidden" }}>
+          <ChartBoard charts={page.charts} layout={chartStyle} print />
         </div>
       )}
 
@@ -146,7 +134,7 @@ export function ExportPage({
         }}
       >
         <span>Made from the notes read in your sheet music</span>
-        <span>sheets-to-easy</span>
+        <span>sheets-to-easy · {style.label}</span>
       </footer>
     </div>
   );

@@ -462,7 +462,13 @@ export default function App() {
       </footer>
 
       {score && exportOpen ? (
-        <ExportDialog open={exportOpen} onClose={() => setExportOpen(false)} score={score} charts={charts} />
+        <ExportDialog
+          open={exportOpen}
+          onClose={() => setExportOpen(false)}
+          score={score}
+          charts={charts}
+          chartLayout={chartLayout}
+        />
       ) : null}
     </div>
   );

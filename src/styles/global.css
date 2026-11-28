@@ -162,6 +162,11 @@ button:disabled {
 
 /* Exports are always printed on light paper, whatever theme the app is in. */
 .export-page {
+  --color-ink: #171512;
+  --color-paper: #fbf8f1;
+  --color-paper-2: #f4efe3;
+  --color-surface: #fffdf8;
+  --color-line: #ded5c3;
   --hand-right: #c2410c;
   --hand-right-bg: #fff7ed;
   --hand-right-border: #f3c9ab;

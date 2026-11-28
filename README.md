@@ -2,7 +2,7 @@
 
 Turn sheet music into easy-to-read piano finger charts — entirely in your browser.
 
-Add a PDF page, a photo or screenshot, or paste an image. The notes are read on your device with optical music recognition (OMR), a beginner-friendly fingering is worked out, and the result is shown as finger charts: which key to press, with which hand and which finger. An instant style switch offers chord snapshots, a two-lane piano roll, a shared-axis roll, or a beat grid. Charts can be exported as PDF or images, with an optional side-by-side view of the sheet music **redrawn from the notes that were actually read** (the input is never copied into the export).
+Add a PDF page, a photo or screenshot, or paste an image. The notes are read on your device with optical music recognition (OMR), a beginner-friendly fingering is worked out, and the result is shown as finger charts: which key to press, with which hand and which finger. An instant style switch offers chord snapshots, a two-lane piano roll, a shared-axis roll, or a beat grid. The same four styles can be exported as PDF or images, with an optional side-by-side view of the sheet music **redrawn from the notes that were actually read** (the input is never copied into the export).
 
 There is no backend: PDF rendering, OMR, chart building, notation and export all run in the browser, and GitHub Pages serves the same static build.
 
@@ -16,7 +16,7 @@ There is no backend: PDF rendering, OMR, chart building, notation and export all
 
 - Finger charts with an instant style switch: chord snapshots, two-lane roll, shared-axis roll, or beat grid, with right/left hand and finger numbers throughout.
 - A sheet-music view drawn by VexFlow from the recognised notes, alone or side by side with the charts.
-- Export as A4 landscape PDF or PNG; multi-page PNG exports are bundled into a ZIP.
+- Export as A4 landscape PDF or PNG in any of the four chart styles; multi-page PNG exports are bundled into a ZIP.
 - Light, dark or system theme, with the choice remembered.
 
 ## How it works

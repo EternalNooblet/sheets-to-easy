@@ -225,26 +225,32 @@ export function SnapshotChart({
   charts,
   width,
   compact = false,
+  print = false,
 }: {
   charts: ChartMeasure[];
   width: number;
   compact?: boolean;
+  /** Wrap wide measures onto extra rows instead of scrolling, for export. */
+  print?: boolean;
 }) {
   const systems = groupChartsForLayout(charts, "snapshot", width);
   const inner = Math.max(1, width - PAD * 2 - 2);
-  const minColumn = compact ? 88 : 92;
+  const minColumn = print ? 72 : compact ? 88 : 92;
 
   return (
     <div className="space-y-5">
       {systems.map((system, systemIndex) => {
         const columns = buildColumns(system);
         if (!columns.length) return null;
-        const columnWidth = Math.max(
-          minColumn,
-          (inner - LABEL_W - GAP * columns.length) / Math.max(1, columns.length),
-        );
         const from = system[0].measure.number;
         const to = system[system.length - 1].measure.number;
+        const maxColumns = print
+          ? Math.max(2, Math.floor((inner - LABEL_W) / (minColumn + GAP)))
+          : columns.length;
+        const groups: Column[][] = [];
+        for (let index = 0; index < columns.length; index += maxColumns) {
+          groups.push(columns.slice(index, index + maxColumns));
+        }
 
         return (
           <section
@@ -257,14 +263,34 @@ export function SnapshotChart({
               border: "1px solid var(--color-line)",
               borderRadius: 16,
               background: "var(--color-surface)",
-              overflowX: "auto",
+              overflowX: print ? "hidden" : "auto",
             }}
           >
-            <SnapshotGroup
-              columns={columns}
-              columnWidth={columnWidth}
-              compact={compact}
-            />
+            {groups.map((group, groupIndex) => {
+              const columnWidth = Math.max(
+                minColumn,
+                (inner - LABEL_W - GAP * group.length) / Math.max(1, group.length),
+              );
+              return (
+                <div
+                  key={`group-${groupIndex}`}
+                  style={{
+                    marginTop: print && groupIndex > 0 ? 10 : 0,
+                    paddingTop: print && groupIndex > 0 ? 10 : 0,
+                    borderTop:
+                      print && groupIndex > 0
+                        ? "1px solid var(--color-line)"
+                        : undefined,
+                  }}
+                >
+                  <SnapshotGroup
+                    columns={group}
+                    columnWidth={columnWidth}
+                    compact={compact}
+                  />
+                </div>
+              );
+            })}
           </section>
         );
       })}
