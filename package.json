@@ -9,7 +9,8 @@
     "test:omr": "bun tests/omr/run.ts",
     "test:omr:quick": "bun tests/omr/run.ts --only=random --fuzz=6",
     "test:omr:report": "bun tests/omr/run.ts",
-    "test:omr:inspect": "bun tests/omr/inspect.ts report"
+    "test:omr:inspect": "bun tests/omr/inspect.ts report",
+    "test:omr:verify": "bun tests/omr/inspect.ts verify"
   },
   "license": "GPL-3.0-only",
   "description": "Sheet music to easy piano finger charts, entirely in the browser",

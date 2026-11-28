@@ -97,6 +97,7 @@ To look at an old result without running OMR again, use the bun-only inspector:
 
 ```bash
 bun run test:omr:inspect            # totals, per aspect, per engraver
+bun run test:omr:verify             # recompute every case and the total
 bun tests/omr/inspect.ts failures   # only images with a wrong note
 bun tests/omr/inspect.ts case ties  # one case, expected vs read
 ```

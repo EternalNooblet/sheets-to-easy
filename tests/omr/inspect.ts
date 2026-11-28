@@ -4,10 +4,12 @@
 //   bun tests/omr/inspect.ts failures        only images with a wrong note
 //   bun tests/omr/inspect.ts case <name>     one image, expected vs read
 //   bun tests/omr/inspect.ts images          uploaded picture count
+//   bun tests/omr/inspect.ts verify          recompute every case and the totals
 //
 // It only reads .omr-qa/report.json / .omr-qa/images; it never runs OMR.
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
+import { compare, expectedEvents, type RecognizedEvent, type ScoreSpec } from "./harness";
 
 type Comparison = {
   noteTotal: number;
@@ -29,8 +31,9 @@ type Entry = {
   renderer: string;
   group: string;
   chips: string[];
+  spec: ScoreSpec;
   expected: Array<{ measure: number; beat: number; pitches: string[]; duration: number; rest: boolean }>;
-  recognized: Array<{ measure: string; beat: number; pitches: string[]; durationName: string }>;
+  recognized: RecognizedEvent[];
   comparison: Comparison;
   error: string | null;
 };
@@ -129,6 +132,83 @@ function images(): void {
   console.log(`Uploaded pictures available: ${files.length}`);
 }
 
+function verify(): void {
+  const entries = loadReport();
+  let problems = 0;
+  const names = new Set<string>();
+  let events = 0;
+  let exact = 0;
+  let notes = 0;
+  let correct = 0;
+  let timing = 0;
+  let extras = 0;
+
+  for (const entry of entries) {
+    if (names.has(entry.name)) {
+      console.log(`DUPLICATE case name: ${entry.name}`);
+      problems += 1;
+    }
+    names.add(entry.name);
+
+    // Recompute every comparison from the stored spec and the stored read-back,
+    // using the same pure functions as the run.
+    const fresh = compare(expectedEvents(entry.spec), entry.recognized);
+    const stored = entry.comparison;
+    const fields: Array<keyof Comparison> = ["noteTotal", "noteCorrect", "timingTotal", "timingCorrect", "fullCorrect"];
+    for (const field of fields) {
+      if (fresh[field] !== stored[field]) {
+        console.log(`COUNT MISMATCH ${entry.name}.${field}: stored ${String(stored[field])}, recomputed ${String(fresh[field])}`);
+        problems += 1;
+      }
+    }
+    for (const list of ["missing", "extra", "mismatches"] as const) {
+      if (fresh[list].length !== stored[list].length) {
+        console.log(`LIST MISMATCH ${entry.name}.${list}: stored ${stored[list].length}, recomputed ${fresh[list].length}`);
+        problems += 1;
+      }
+    }
+
+    events += stored.timingTotal;
+    exact += stored.fullCorrect;
+    notes += stored.noteTotal;
+    correct += stored.noteCorrect;
+    timing += stored.timingCorrect;
+    extras += stored.extra.length;
+  }
+
+  const ratio = exact / Math.max(1, events);
+  const pct = (100 * ratio).toFixed(2);
+  console.log(`Cases: ${entries.length}   unique names: ${names.size}`);
+  console.log(`Events (expected + extra): ${events}   exact: ${exact} (${pct}%)`);
+  console.log(`Notes: ${correct}/${notes}   timing: ${timing}/${events}   extra cards: ${extras}`);
+
+  const metaPath = resolve(OUT, "meta.json");
+  if (existsSync(metaPath)) {
+    const meta = JSON.parse(readFileSync(metaPath, "utf8")) as Record<string, number>;
+    for (const field of ["events", "notes", "exact", "timing", "extras", "images"] as const) {
+      const fromReport = field === "images" ? entries.length : field === "events" ? events : field === "notes" ? notes : field === "exact" ? exact : field === "timing" ? timing : extras;
+      if (meta[field] !== fromReport) {
+        console.log(`META MISMATCH ${field}: meta ${meta[field]}, report ${fromReport}`);
+        problems += 1;
+      }
+    }
+    console.log(`Meta checked: seed ${meta.seed}, fuzz ${meta.fuzz}, font ${meta.verovioFont}, commit ${meta.commit}`);
+  } else {
+    console.log("No meta.json to compare against.");
+  }
+
+  if (ratio < 0.99) {
+    console.log(`BELOW TARGET: ${pct}% is under 99%`);
+    problems += 1;
+  }
+  if (problems) {
+    console.log(`VERIFY FAILED: ${problems} problem(s)`);
+    process.exitCode = 1;
+  } else {
+    console.log(`VERIFIED: every case and the ${pct}% total recompute exactly.`);
+  }
+}
+
 switch (command) {
   case "report":
     report();
@@ -142,6 +222,9 @@ switch (command) {
   case "images":
     images();
     break;
+  case "verify":
+    verify();
+    break;
   default:
-    throw new Error(`Unknown command "${command}". Use report, failures, case <name> or images.`);
+    throw new Error(`Unknown command "${command}". Use report, failures, case <name>, images or verify.`);
 }
