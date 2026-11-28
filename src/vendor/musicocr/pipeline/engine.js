@@ -102,12 +102,12 @@ async function download(url, onProgress) {
 			const response = await fetch(url);
 			if (!response.ok) {
 				throw new Error(
-					`Model download failed (${response.status}): ${url} — run \`npm run fetch:models\` and \`npm run fetch:docaligner\``,
+					`Model download failed (${response.status}): ${url} — run \`bun run fetch:models\` and \`bun run fetch:docaligner\``,
 				);
 			}
 			return await readBody(response, onProgress);
 		} catch (error) {
-			if (attempt >= 2 || String(error).includes("npm run fetch:models")) {
+			if (attempt >= 2 || String(error).includes("bun run fetch:models")) {
 				throw error;
 			}
 			console.warn(
@@ -257,7 +257,7 @@ async function loadMeta() {
 			const cached = await metaCache?.match(url);
 			if (!cached) {
 				throw new Error(
-					`Model metadata unavailable (${error.message}): ${url} — run \`npm run fetch:models\``,
+					`Model metadata unavailable (${error.message}): ${url} — run \`bun run fetch:models\``,
 				);
 			}
 			text = await cached.text();

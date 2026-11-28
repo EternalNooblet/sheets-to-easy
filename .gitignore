@@ -6,4 +6,3 @@ tests/omr/renderer.bundle.js
 .env
 .env.*
 .DS_Store
-npm-debug.log*
