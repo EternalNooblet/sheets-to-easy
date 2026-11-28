@@ -9,11 +9,13 @@ import { BothView } from "./BothView";
 import { ExportDialog } from "./ExportDialog";
 import { ThemePicker } from "./ThemePicker";
 import {
-  THEME_STORAGE_KEY,
-  applyTheme,
-  readThemeChoice,
-  resolveTheme,
-  writeThemeChoice,
+  APPEARANCE_STORAGE_KEY,
+  applyAppearance,
+  readAppearance,
+  systemPrefersDark,
+  writeAppearance,
+  type Appearance,
+  type CustomPalette,
   type ResolvedTheme,
   type ThemeChoice,
 } from "../lib/theme";
@@ -62,8 +64,10 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const [view, setView] = useState<View>("charts");
   const [exportOpen, setExportOpen] = useState(false);
-  const [themeChoice, setThemeChoice] = useState<ThemeChoice>(() => readThemeChoice());
-  const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>(() => resolveTheme(readThemeChoice()));
+  const [appearance, setAppearance] = useState<Appearance>(() => readAppearance());
+  const [systemDark, setSystemDark] = useState<boolean>(() => systemPrefersDark());
+  const resolvedTheme: ResolvedTheme =
+    appearance.mode === "system" ? (systemDark ? "dark" : "light") : appearance.mode;
   const resultsRef = useRef<HTMLDivElement>(null);
   const stageTimer = useRef<number | null>(null);
 
@@ -94,32 +98,35 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    applyAppearance(appearance, resolvedTheme);
+  }, [appearance, resolvedTheme]);
+
+  useEffect(() => {
     const media = window.matchMedia("(prefers-color-scheme: dark)");
-    const apply = () => {
-      const resolved: ResolvedTheme = themeChoice === "system" ? (media.matches ? "dark" : "light") : themeChoice;
-      applyTheme(resolved);
-      setResolvedTheme(resolved);
-    };
-    apply();
-    if (themeChoice !== "system") return;
-    media.addEventListener("change", apply);
-    return () => media.removeEventListener("change", apply);
-  }, [themeChoice]);
+    const onChange = () => setSystemDark(media.matches);
+    media.addEventListener("change", onChange);
+    return () => media.removeEventListener("change", onChange);
+  }, []);
 
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
-      if (event.key !== THEME_STORAGE_KEY) return;
-      if (event.newValue === "system" || event.newValue === "light" || event.newValue === "dark") {
-        setThemeChoice(event.newValue);
-      }
+      if (event.key !== APPEARANCE_STORAGE_KEY) return;
+      setAppearance(readAppearance());
     };
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
   }, []);
 
-  const changeTheme = (choice: ThemeChoice) => {
-    writeThemeChoice(choice);
-    setThemeChoice(choice);
+  const changeMode = (mode: ThemeChoice) => {
+    const next = { ...appearance, mode };
+    writeAppearance(next);
+    setAppearance(next);
+  };
+
+  const changeCustom = (custom: CustomPalette | null) => {
+    const next = { ...appearance, custom };
+    writeAppearance(next);
+    setAppearance(next);
   };
 
   const processSheet = useCallback(
@@ -236,7 +243,13 @@ export default function App() {
           >
             <IconGitHub />
           </a>
-          <ThemePicker choice={themeChoice} resolved={resolvedTheme} onChange={changeTheme} />
+          <ThemePicker
+            mode={appearance.mode}
+            resolved={resolvedTheme}
+            custom={appearance.custom}
+            onModeChange={changeMode}
+            onCustomChange={changeCustom}
+          />
         </div>
       </header>
 

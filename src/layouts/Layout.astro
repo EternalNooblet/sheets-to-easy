@@ -23,19 +23,52 @@ const {
     <meta name="color-scheme" content="light dark" />
     <script is:inline>
       (() => {
+        const modes = ["system", "light", "dark"];
+        const root = document.documentElement;
+        const meta = document.querySelector('meta[name="theme-color"]');
+        let mode = "system";
+        let custom = null;
         try {
-          const choice = window.localStorage.getItem("sheets-to-easy-theme") || "system";
-          const dark =
-            choice === "dark" ||
-            (choice !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
-          const root = document.documentElement;
-          root.classList.toggle("dark", dark);
-          root.dataset.theme = dark ? "dark" : "light";
-          root.style.colorScheme = dark ? "dark" : "light";
-          const meta = document.querySelector('meta[name="theme-color"]');
-          if (meta) meta.setAttribute("content", dark ? "#12100d" : "#fbf8f1");
+          const raw = window.localStorage.getItem("sheets-to-easy-appearance");
+          if (raw) {
+            const stored = JSON.parse(raw);
+            mode = modes.includes(stored.mode) ? stored.mode : "system";
+            if (
+              stored.custom &&
+              Array.isArray(stored.custom.colors) &&
+              stored.custom.colors.length === 4 &&
+              typeof stored.custom.css === "string" &&
+              stored.custom.themeColor
+            ) {
+              custom = stored.custom;
+            }
+          } else {
+            // Preferences used to be a single mode string; keep honouring it.
+            const legacy = window.localStorage.getItem("sheets-to-easy-theme");
+            if (modes.includes(legacy)) mode = legacy;
+          }
         } catch {
           /* the app still works if storage is unavailable */
+        }
+        const dark =
+          mode === "dark" ||
+          (mode === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        root.classList.toggle("dark", dark);
+        root.dataset.theme = dark ? "dark" : "light";
+        root.dataset.palette = custom ? "custom" : "default";
+        root.style.colorScheme = dark ? "dark" : "light";
+        if (meta) {
+          const customColor = custom?.themeColor?.[dark ? "dark" : "light"];
+          meta.setAttribute(
+            "content",
+            typeof customColor === "string" ? customColor : dark ? "#12100d" : "#fbf8f1",
+          );
+        }
+        if (custom) {
+          const style = document.createElement("style");
+          style.id = "custom-palette-vars";
+          style.textContent = custom.css;
+          document.head.appendChild(style);
         }
       })();
     </script>

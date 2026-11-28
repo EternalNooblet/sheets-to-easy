@@ -38,6 +38,11 @@
   --key-line: #3f3a32;
   --key-black: #2a2722;
   --key-label: #9a8f7d;
+
+  --glow-right: rgba(194, 65, 12, 0.07);
+  --glow-left: rgba(15, 118, 110, 0.06);
+  --selection-bg: #fed7aa;
+  --selection-ink: #171512;
 }
 
 .dark {
@@ -74,6 +79,11 @@
   --key-black: #1b1813;
   --key-label: #8f8576;
 
+  --glow-right: rgba(249, 115, 22, 0.1);
+  --glow-left: rgba(45, 212, 191, 0.07);
+  --selection-bg: #7c2d12;
+  --selection-ink: #fff7ed;
+
   color-scheme: dark;
 }
 
@@ -92,25 +102,14 @@ body {
   margin: 0;
   min-height: 100vh;
   background-image:
-    radial-gradient(900px 420px at 8% -8%, rgba(194, 65, 12, 0.07), transparent 70%),
-    radial-gradient(700px 380px at 96% 2%, rgba(15, 118, 110, 0.06), transparent 70%);
+    radial-gradient(900px 420px at 8% -8%, var(--glow-right), transparent 70%),
+    radial-gradient(700px 380px at 96% 2%, var(--glow-left), transparent 70%);
   background-repeat: no-repeat;
 }
 
-.dark body {
-  background-image:
-    radial-gradient(900px 420px at 8% -8%, rgba(249, 115, 22, 0.1), transparent 70%),
-    radial-gradient(700px 380px at 96% 2%, rgba(45, 212, 191, 0.07), transparent 70%);
-}
-
 ::selection {
-  background: #fed7aa;
-  color: #171512;
-}
-
-.dark ::selection {
-  background: #7c2d12;
-  color: #fff7ed;
+  background: var(--selection-bg);
+  color: var(--selection-ink);
 }
 
 button {
