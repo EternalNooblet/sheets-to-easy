@@ -138,7 +138,10 @@ function makeMeasure(
 
 export function randomCase(seed: number, index: number): ScoreSpec {
   const rng = lcg(seed * 7919 + index * 104729);
-  const meterName = pick(rng, Object.keys(METERS));
+  // Cycle the meters so a short run still covers all five; the old code drew
+  // them from the first random value, which made all 20 pieces run in blocks.
+  const meterNames = Object.keys(METERS);
+  const meterName = meterNames[(index + seed) % meterNames.length];
   const meter = METERS[meterName];
   const [beats, beatType] = meterName.split("/").map(Number) as [number, number];
   const fifths = Math.floor(rng() * 9) - 4;

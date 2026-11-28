@@ -31,11 +31,16 @@ dropped note does not make every later note look wrong.
 
 ## What the numbers mean
 
-- **exact** – a note event with the right pitches, the right beat and the right
-  written length. This is the headline number.
+- **exact** – a note event with the right pitches, hand, beat and written
+  length. This is the headline number.
 - **notes** – individual notes (chord tones counted separately) with the right
   pitch.
 - **timing** – note events with the right beat and written length.
+
+A card the app shows that is not in the source is a wrong answer: it is added
+to the denominator, so duplicates and extra cards cannot be "free". The same
+goes for their notes. In other words, the headline is accuracy, not just
+recall.
 
 The app prints beats in tenths (`Beat 1.3`), so an onset is accepted when it
 matches what the card prints for the expected beat. Tuplets are printed as
@@ -51,7 +56,7 @@ visible in the UI.
 | Whole, half, dotted, quarter, eighth, dotted eighth, sixteenth notes | `durations-*` |
 | 4/4, 3/4, 2/4, 6/8, 9/8, 12/8, 3/8, 2/2 and a time change | `time-*` |
 | Chords: 2, 3, 4 and 5 notes, octaves, chords in a key | `chords-*` |
-| Rests in simple and compound time | `rests-*` |
+| Rests in simple and compound time (checked through the following onsets) | `rests-*` |
 | Treble, bass and a clef change | `bass-clef`, `clef-change` |
 | Grand staff, melody with accompaniment, many systems | `grand-*`, `multi-*`, `mixed-*` |
 | Ties inside a bar and across bars | `ties-*` |
@@ -83,8 +88,10 @@ VRV_SPACING=14 bun tests/omr/run.ts     # tighter staff spacing (default 16)
 ```
 
 The machine-readable result is `.omr-qa/report.json`; a short readable summary
-is `.omr-qa/report.md` (also printed in the terminal). The pictures that were
-uploaded are kept in `.omr-qa/images/`.
+is `.omr-qa/report.md` (also printed in the terminal). `.omr-qa/meta.json`
+records the commit, seed, random-piece count, font, spacing and threshold, so a
+result can be tied to a specific revision. The pictures that were uploaded are
+kept in `.omr-qa/images/`.
 
 To look at an old result without running OMR again, use the bun-only inspector:
 
@@ -103,6 +110,9 @@ bun tests/omr/inspect.ts case ties  # one case, expected vs read
   triplets) are covered by the handwritten cases instead.
 - Optical music recognition is best effort. The report lists every image with a
   wrong note instead of hiding it.
+- Ties between whole chords are not always detected by the reader; a tied chord
+  can come back as two cards. The score counts that second card as an error
+  (that is why the `ties-chord` image is not 100%).
 - The reader is slightly sensitive to the music font: the same notes can read a
   little differently in Gootville and Bravura. The suite can be rerun with
   `VRV_FONT=...` to measure that.
@@ -111,3 +121,5 @@ bun tests/omr/inspect.ts case ties  # one case, expected vs read
   follows that rule, because that is what the UI shows.
 - Two voices in the same hand are shown as one chord card with the longer
   written length. That is the app's chart design; the test checks it as such.
+- Rests are not drawn as cards, so their written value is checked indirectly:
+  a wrong rest moves the notes after it and is caught as a timing error.

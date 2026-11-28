@@ -235,6 +235,7 @@ export async function renderScoreImage(spec: ScoreSpec, outPath: string): Promis
 }
 
 const APP_URL = process.env.APP_URL ?? "http://localhost:4321/";
+export { APP_URL };
 
 /** Type in the recognised chart cards, straight out of the visible UI. */
 async function readCards(page: Page): Promise<{ cards: RecognizedEvent[]; chips: string[] }> {
@@ -263,13 +264,17 @@ async function readCards(page: Page): Promise<{ cards: RecognizedEvent[]; chips:
       const durationText = (foot.children[0].textContent ?? "").trim().toLowerCase().replace(/\s+note$/, "");
       const measureMatch = /M\.\s*(\d+)/.exec(beatText);
       const beatMatch = /Beat\s*([\d.]+)/.exec(beatText);
+      const handText = hand.toUpperCase();
+      if (!handText.startsWith("L") && !handText.startsWith("R")) {
+        throw new Error(`The chart card has an unknown hand badge: "${hand}"`);
+      }
       return {
         measure: measureMatch?.[1] ?? "?",
         beat: beatMatch ? Number(beatMatch[1]) : NaN,
         durationName: durationText,
         duration: DUR[durationText] ?? NaN,
         pitches: pitches.sort(),
-        hand: (hand.toUpperCase().startsWith("L") ? "left" : "right") as "left" | "right",
+        hand: (handText.startsWith("L") ? "left" : "right") as "left" | "right",
       };
     });
     const chips = [...document.querySelectorAll("#results .rounded-full")].map((el) => el.textContent?.trim() ?? "");
@@ -426,15 +431,24 @@ export function compare(expected: ExpectedEvent[], recognized: RecognizedEvent[]
       const pitchOk = samePitches(read.pitches, wanted.pitches);
       const beatOk = Math.abs(read.beat - displayBeat(wanted.beat)) < 0.001;
       const durationOk = durationMatches(wanted.duration, read);
+      const handOk = read.hand === wanted.hand;
       if (pitchOk) result.noteCorrect += wanted.pitches.length;
       if (beatOk && durationOk) result.timingCorrect += 1;
-      if (pitchOk && beatOk && durationOk) result.fullCorrect += 1;
-      if (!pitchOk || !beatOk || !durationOk) {
-        const why = !pitchOk ? "pitch" : !beatOk ? "timing" : "duration";
+      if (pitchOk && beatOk && durationOk && handOk) result.fullCorrect += 1;
+      if (!pitchOk || !beatOk || !durationOk || !handOk) {
+        const why = !pitchOk ? "pitch" : !beatOk ? "timing" : !durationOk ? "duration" : "hand";
         result.mismatches.push({ expected: wanted, got: read, why });
       }
     }
   }
+
+  // A card the source does not contain is a wrong answer too: it counts in the
+  // denominator, so extra or duplicated cards cannot be "free".
+  for (const entry of result.extra) {
+    result.timingTotal += 1;
+    result.noteTotal += entry.event.pitches.length;
+  }
+
   return result;
 }
 
@@ -450,7 +464,8 @@ function pairScore(want: ExpectedEvent, got: RecognizedEvent): number {
   const pitchOk = samePitches(got.pitches, want.pitches);
   const beatOk = Math.abs(got.beat - displayBeat(want.beat)) < 0.001;
   const durationOk = durationMatches(want.duration, got);
-  if (pitchOk && beatOk && durationOk) return 4;
+  const handOk = got.hand === want.hand;
+  if (pitchOk && beatOk && durationOk && handOk) return 4;
   if (pitchOk && beatOk) return 3;
   if (pitchOk) return 1;
   if (beatOk) return 1;
@@ -469,7 +484,8 @@ export function summarize(name: string, comparison: Comparison): string {
   const notePct = comparison.noteTotal ? (100 * comparison.noteCorrect) / comparison.noteTotal : 100;
   const timingPct = comparison.timingTotal ? (100 * comparison.timingCorrect) / comparison.timingTotal : 100;
   const fullPct = comparison.timingTotal ? (100 * comparison.fullCorrect) / comparison.timingTotal : 100;
-  return `${name}: notes ${comparison.noteCorrect}/${comparison.noteTotal} (${notePct.toFixed(1)}%), timing ${comparison.timingCorrect}/${comparison.timingTotal} (${timingPct.toFixed(1)}%), exact ${comparison.fullCorrect}/${comparison.timingTotal} (${fullPct.toFixed(1)}%)`;
+  const extras = comparison.extra.length ? `, extra cards ${comparison.extra.length}` : "";
+  return `${name}: notes ${comparison.noteCorrect}/${comparison.noteTotal} (${notePct.toFixed(1)}%), timing ${comparison.timingCorrect}/${comparison.timingTotal} (${timingPct.toFixed(1)}%), exact ${comparison.fullCorrect}/${comparison.timingTotal} (${fullPct.toFixed(1)}%)${extras}`;
 }
 
 export { writeFileSync };

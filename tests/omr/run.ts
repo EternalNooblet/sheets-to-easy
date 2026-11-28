@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import {
+  APP_URL,
   closeBrowser,
   compare,
   expectedEvents,
@@ -128,6 +129,7 @@ function totals(items: Array<(typeof results)[number]>) {
   const timing = items.reduce((sum, item) => sum + item.comparison.timingCorrect, 0);
   const events = items.reduce((sum, item) => sum + item.comparison.timingTotal, 0);
   const exact = items.reduce((sum, item) => sum + item.comparison.fullCorrect, 0);
+  const extras = items.reduce((sum, item) => sum + item.comparison.extra.length, 0);
   const pct = (value: number, total: number) => ((100 * value) / Math.max(1, total)).toFixed(2);
   return {
     images: items.length,
@@ -136,6 +138,7 @@ function totals(items: Array<(typeof results)[number]>) {
     timing,
     events,
     exact,
+    extras,
     notePct: pct(correct, notes),
     timingPct: pct(timing, events),
     exactPct: pct(exact, events),
@@ -143,7 +146,7 @@ function totals(items: Array<(typeof results)[number]>) {
 }
 
 function line(label: string, t: ReturnType<typeof totals>): string {
-  return `${label}: ${t.exact}/${t.events} exact (${t.exactPct}%) · notes ${t.correct}/${t.notes} (${t.notePct}%) · timing ${t.timing}/${t.events} (${t.timingPct}%) · ${t.images} images`;
+  return `${label}: ${t.exact}/${t.events} exact (${t.exactPct}%) · notes ${t.correct}/${t.notes} (${t.notePct}%) · timing ${t.timing}/${t.events} (${t.timingPct}%) · extra cards ${t.extras} · ${t.images} images`;
 }
 
 const groups = [...new Set(results.map((item) => item.group))];
@@ -161,14 +164,54 @@ for (const renderer of ["verovio", "vexflow"]) {
 console.log("\n" + line("OVERALL", overall));
 
 const failures = results.filter((item) => item.comparison.fullCorrect !== item.comparison.timingTotal);
+const commit = (() => {
+  try {
+    const run = Bun.spawnSync(["git", "rev-parse", "--short", "HEAD"]);
+    return run.exitCode === 0 ? run.stdout.toString().trim() : "unknown";
+  } catch {
+    return "unknown";
+  }
+})();
+const dirty = (() => {
+  try {
+    const status = Bun.spawnSync(["git", "status", "--porcelain"]);
+    return status.exitCode === 0 && status.stdout.toString().trim().length > 0;
+  } catch {
+    return true;
+  }
+})();
+const meta = {
+  when: new Date().toISOString(),
+  app: APP_URL,
+  commit,
+  dirty,
+  seed,
+  fuzz: fuzzCount,
+  repeats,
+  threshold,
+  verovioFont: process.env.VRV_FONT ?? "Gootville",
+  verovioSpacing: Number(process.env.VRV_SPACING ?? 16),
+  images: overall.images,
+  events: overall.events,
+  notes: overall.notes,
+  exact: overall.exact,
+  timing: overall.timing,
+  extras: overall.extras,
+};
+writeFileSync(resolve(OUT, "meta.json"), JSON.stringify(meta, null, 2));
+
 const markdown = [
   "# OMR accuracy report",
   "",
-  `- When: ${new Date().toISOString()}`,
-  `- App: ${process.env.APP_URL ?? "http://localhost:4321/"}`,
+  `- When: ${meta.when}`,
+  `- App: ${meta.app}`,
+  `- App commit: ${meta.commit}${meta.dirty ? " (test files modified)" : ""}`,
+  `- Random seed: ${meta.seed}; random pieces: ${meta.fuzz}; repeats: ${meta.repeats}`,
+  `- Engraver: Verovio ${meta.verovioFont}, spacing ${meta.verovioSpacing}; plus VexFlow`,
   `- Images uploaded: ${overall.images}`,
-  `- Note events checked: ${overall.events}`,
-  `- Notes checked (chord tones counted): ${overall.notes}`,
+  `- Note events checked (expected plus extra cards): ${overall.events}`,
+  `- Notes checked (chord tones counted, extra cards included): ${overall.notes}`,
+  `- Extra cards: ${overall.extras}`,
   "",
   "| Musical aspect | Images | Events | Exact notes with exact timing | Notes | Timing |",
   "| --- | ---: | ---: | ---: | ---: | ---: |",
@@ -188,6 +231,6 @@ const markdown = [
 ].join("\n");
 writeFileSync(resolve(OUT, "report.md"), markdown);
 console.log(`\nReport written to .omr-qa/report.md and .omr-qa/report.json`);
-const passed = Number(overall.exactPct) >= threshold;
+const passed = overall.exact / Math.max(1, overall.events) >= threshold / 100;
 console.log(`${passed ? "PASS" : "FAIL"}: ${overall.exactPct}% exact note events, target ${threshold}%`);
 if (!passed) process.exitCode = 1;

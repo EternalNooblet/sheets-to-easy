@@ -41,20 +41,23 @@ export async function renderScoreImageVerovio(spec: ScoreSpec, outPath: string):
     await page.setContent(
       `<!doctype html><html><head><meta charset="utf-8"><style>
         html,body{margin:0;padding:0;background:#fff}
-        .page{background:#fff;padding:24px 0;width:max-content}
+        #sheet{background:#fff;width:max-content}
+        .page{padding:24px 0}
         .page svg{display:block}
-      </style></head><body>${svgs
+      </style></head><body><div id="sheet">${svgs
         .map((svg) => `<div class="page">${svg}</div>`)
-        .join("")}</body></html>`,
+        .join("")}</div></body></html>`,
       { waitUntil: "load" },
     );
     await page.waitForTimeout(200);
-    const target = page.locator(".page").first();
+    // All pages go into one image, so a piece that paginates is not silently
+    // cut in half while its later measures stay in the expected sequence.
+    const target = page.locator("#sheet");
     const box = await target.boundingBox();
     if (!box) throw new Error("Verovio produced no page");
     mkdirSync(dirname(outPath), { recursive: true });
     await page.setViewportSize({ width: Math.ceil(box.width), height: Math.ceil(box.height) });
-    await page.locator(".page").first().screenshot({ path: outPath });
+    await target.screenshot({ path: outPath });
     return outPath;
   } finally {
     await page.close();

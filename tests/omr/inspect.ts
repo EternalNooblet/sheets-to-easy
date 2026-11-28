@@ -53,18 +53,19 @@ function totals(items: Entry[]) {
   const notes = sum((entry) => entry.comparison.noteTotal);
   const correct = sum((entry) => entry.comparison.noteCorrect);
   const timing = sum((entry) => entry.comparison.timingCorrect);
+  const extras = items.reduce((total, entry) => total + entry.comparison.extra.length, 0);
   const pct = (value: number, total: number) => ((100 * value) / Math.max(1, total)).toFixed(2);
-  return { images: items.length, events, exact, notes, correct, timing, exactPct: pct(exact, events), notePct: pct(correct, notes), timingPct: pct(timing, events) };
+  return { images: items.length, events, exact, notes, correct, timing, extras, exactPct: pct(exact, events), notePct: pct(correct, notes), timingPct: pct(timing, events) };
 }
 
 function line(label: string, value: ReturnType<typeof totals>): string {
-  return `${label.padEnd(30)} exact ${String(value.exact).padStart(4)}/${value.events} (${value.exactPct}%) · notes ${value.correct}/${value.notes} (${value.notePct}%) · timing ${value.timing}/${value.events} (${value.timingPct}%)`;
+  return `${label.padEnd(30)} exact ${String(value.exact).padStart(4)}/${value.events} (${value.exactPct}%) · notes ${value.correct}/${value.notes} (${value.notePct}%) · timing ${value.timing}/${value.events} (${value.timingPct}%) · extra cards ${value.extras}`;
 }
 
 function report(): void {
   const entries = loadReport();
   const overall = totals(entries);
-  console.log(`Images: ${overall.images}   note events: ${overall.events}   notes (chord tones counted): ${overall.notes}`);
+  console.log(`Images: ${overall.images}   note events (expected + extra): ${overall.events}   notes: ${overall.notes}   extra cards: ${overall.extras}`);
   console.log(line("OVERALL", overall));
   console.log("\nBy musical aspect");
   const groups = [...new Set(entries.map((entry) => entry.group))];
