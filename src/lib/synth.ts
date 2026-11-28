@@ -1,10 +1,29 @@
 /**
  * A tiny Web Audio synth. Each preset is a handful of oscillators with an
- * ADSR envelope and an optional low-pass filter — enough to tell a piano from
- * an organ without shipping any samples.
+ * ADSR envelope, an optional filter with its own envelope, and optional pitch,
+ * breath and click transients — enough to tell a piano from an organ, a sax or
+ * an 808 without shipping any samples.
  */
 
-export type SynthPresetId = "piano" | "electric" | "organ" | "strings" | "music-box";
+export type SynthPresetId =
+  | "piano"
+  | "electric"
+  | "organ"
+  | "strings"
+  | "music-box"
+  | "brass"
+  | "horn"
+  | "sax"
+  | "tb-303"
+  | "tr-808";
+
+export type SynthGroupId = "keys" | "orchestral" | "electronic";
+
+export const SYNTH_GROUPS: { id: SynthGroupId; label: string }[] = [
+  { id: "keys", label: "Keys" },
+  { id: "orchestral", label: "Orchestral" },
+  { id: "electronic", label: "Electronic" },
+];
 
 export type SynthPartial = {
   wave: OscillatorType;
@@ -14,13 +33,71 @@ export type SynthPartial = {
   detune?: number;
 };
 
+export type SynthEnvelope = {
+  attack: number;
+  decay: number;
+  sustain: number;
+  release: number;
+};
+
+export type SynthFilter = {
+  type: BiquadFilterType;
+  frequency: number;
+  q: number;
+};
+
+/** Cutoff movement in Hz, added on top of the preset's base cutoff. */
+export type FilterEnvelope = {
+  amount: number;
+  attack: number;
+  decay: number;
+  /** Fraction of `amount` that stays open while the key is held. */
+  sustain: number;
+  /**
+   * How strongly velocity pushes the cutoff open. Omit for the gentle default;
+   * a large value turns velocity into a 303-style accent.
+   */
+  accent?: number;
+};
+
+/** Frequency glide from `ratio` times the pitch down to the pitch itself. */
+export type PitchEnvelope = {
+  ratio: number;
+  time: number;
+};
+
+/** A short filtered noise transient that sits under the note's attack. */
+export type Breath = {
+  level: number;
+  attack: number;
+  decay: number;
+  filter: SynthFilter;
+};
+
+/** A noise tick routed past the main filter, for attacks that need high end. */
+export type Click = {
+  level: number;
+  decay: number;
+  frequency: number;
+  q?: number;
+};
+
 export type SynthPreset = {
   id: SynthPresetId;
   label: string;
+  group: SynthGroupId;
   hint: string;
   partials: SynthPartial[];
-  envelope: { attack: number; decay: number; sustain: number; release: number };
-  filter: { type: BiquadFilterType; frequency: number; q: number } | null;
+  envelope: SynthEnvelope;
+  filter: SynthFilter | null;
+  filterEnvelope?: FilterEnvelope;
+  pitchEnvelope?: PitchEnvelope;
+  breath?: Breath;
+  click?: Click;
+  /** Gentle tanh saturation, 0–1, applied after the filter. */
+  drive?: number;
+  /** Semitones added to the written note before the voice is built. */
+  transpose?: number;
   /** Peak level of a single voice, before the master compressor. */
   level: number;
 };
@@ -29,6 +106,7 @@ export const SYNTH_PRESETS: SynthPreset[] = [
   {
     id: "piano",
     label: "Piano",
+    group: "keys",
     hint: "Warm hammered tone that decays like a real piano.",
     partials: [
       { wave: "triangle", ratio: 1, level: 1 },
@@ -42,6 +120,7 @@ export const SYNTH_PRESETS: SynthPreset[] = [
   {
     id: "electric",
     label: "E. piano",
+    group: "keys",
     hint: "Soft tine keys with a little bell on top.",
     partials: [
       { wave: "sine", ratio: 1, level: 1 },
@@ -55,6 +134,7 @@ export const SYNTH_PRESETS: SynthPreset[] = [
   {
     id: "organ",
     label: "Organ",
+    group: "keys",
     hint: "Steady drawbar tone that holds while the key is down.",
     partials: [
       { wave: "sine", ratio: 1, level: 1 },
@@ -67,8 +147,23 @@ export const SYNTH_PRESETS: SynthPreset[] = [
     level: 0.14,
   },
   {
+    id: "music-box",
+    label: "Music box",
+    group: "keys",
+    hint: "Bright plucked bell with a long, gentle ring.",
+    partials: [
+      { wave: "sine", ratio: 1, level: 1 },
+      { wave: "sine", ratio: 2.01, level: 0.4 },
+      { wave: "sine", ratio: 3.02, level: 0.14 },
+    ],
+    envelope: { attack: 0.002, decay: 0.6, sustain: 0, release: 0.5 },
+    filter: null,
+    level: 0.16,
+  },
+  {
     id: "strings",
     label: "Strings",
+    group: "orchestral",
     hint: "Slow, bowed swell that blends chords together.",
     partials: [
       { wave: "sawtooth", ratio: 1, level: 0.6, detune: -7 },
@@ -80,16 +175,84 @@ export const SYNTH_PRESETS: SynthPreset[] = [
     level: 0.12,
   },
   {
-    id: "music-box",
-    label: "Music box",
-    hint: "Bright plucked bell with a long, gentle ring.",    partials: [
-      { wave: "sine", ratio: 1, level: 1 },
-      { wave: "sine", ratio: 2.01, level: 0.4 },
-      { wave: "sine", ratio: 3.02, level: 0.14 },
+    id: "brass",
+    label: "Brass",
+    group: "orchestral",
+    hint: "Bright trumpet section with a blooming filter on the attack.",
+    partials: [
+      { wave: "sawtooth", ratio: 1, level: 0.5 },
+      { wave: "sawtooth", ratio: 1, level: 0.4, detune: 6 },
+      { wave: "square", ratio: 2, level: 0.1 },
     ],
-    envelope: { attack: 0.002, decay: 0.6, sustain: 0, release: 0.5 },
+    envelope: { attack: 0.06, decay: 0.2, sustain: 0.72, release: 0.2 },
+    filter: { type: "lowpass", frequency: 900, q: 1.15 },
+    filterEnvelope: { amount: 2600, attack: 0.06, decay: 0.3, sustain: 0.2 },
+    pitchEnvelope: { ratio: 0.99, time: 0.05 },
+    level: 0.14,
+  },
+  {
+    id: "horn",
+    label: "Horn",
+    group: "orchestral",
+    hint: "Mellow French horn that swells in slowly.",
+    partials: [
+      { wave: "sine", ratio: 1, level: 0.9 },
+      { wave: "sine", ratio: 2, level: 0.34 },
+      { wave: "sine", ratio: 3, level: 0.14 },
+      { wave: "sawtooth", ratio: 1, level: 0.08, detune: -4 },
+    ],
+    envelope: { attack: 0.14, decay: 0.3, sustain: 0.82, release: 0.38 },
+    filter: { type: "lowpass", frequency: 1200, q: 0.5 },
+    filterEnvelope: { amount: 900, attack: 0.16, decay: 0.45, sustain: 0.3 },
+    level: 0.13,
+  },
+  {
+    id: "sax",
+    label: "Sax",
+    group: "orchestral",
+    hint: "Reedy alto sax with a breath of air on each note.",
+    partials: [
+      { wave: "sawtooth", ratio: 1, level: 0.5 },
+      { wave: "square", ratio: 1, level: 0.28, detune: 5 },
+      { wave: "sawtooth", ratio: 2, level: 0.1 },
+    ],
+    envelope: { attack: 0.03, decay: 0.18, sustain: 0.72, release: 0.16 },
+    filter: { type: "bandpass", frequency: 1100, q: 1.3 },
+    filterEnvelope: { amount: 1000, attack: 0.02, decay: 0.14, sustain: 0.3 },
+    pitchEnvelope: { ratio: 0.985, time: 0.045 },
+    breath: {
+      level: 0.05,
+      attack: 0.008,
+      decay: 0.12,
+      filter: { type: "highpass", frequency: 900, q: 0.7 },
+    },
+    level: 0.24,
+  },
+  {
+    id: "tb-303",
+    label: "TB-303",
+    group: "electronic",
+    hint: "Screaming acid bass: resonant filter sweep, drive and velocity accents.",
+    partials: [{ wave: "sawtooth", ratio: 1, level: 1 }],
+    envelope: { attack: 0.002, decay: 0.14, sustain: 0.38, release: 0.05 },
+    filter: { type: "lowpass", frequency: 140, q: 18 },
+    filterEnvelope: { amount: 2800, attack: 0.004, decay: 0.22, sustain: 0.06, accent: 4 },
+    drive: 0.55,
+    level: 0.08,
+  },
+  {
+    id: "tr-808",
+    label: "TR-808",
+    group: "electronic",
+    hint: "Deep 808 sub two octaves down, with a long, boomy tail.",
+    partials: [{ wave: "sine", ratio: 1, level: 1 }],
+    envelope: { attack: 0.002, decay: 1.15, sustain: 0, release: 0.25 },
     filter: null,
-    level: 0.16,
+    pitchEnvelope: { ratio: 2.6, time: 0.055 },
+    click: { level: 0.14, decay: 0.012, frequency: 2400, q: 0.7 },
+    drive: 0.2,
+    transpose: -24,
+    level: 0.38,
   },
 ];
 
@@ -124,6 +287,41 @@ export function writePreset(id: SynthPresetId): void {
   }
 }
 
+const NOISE_BUFFERS = new WeakMap<AudioContext, AudioBuffer>();
+const DRIVE_CURVES = new Map<number, Float32Array<ArrayBuffer>>();
+
+/** One second and a half of white noise, generated once per context. */
+function noiseBuffer(ctx: AudioContext): AudioBuffer {
+  const cached = NOISE_BUFFERS.get(ctx);
+  if (cached) return cached;
+  const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * 1.5), ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let index = 0; index < data.length; index += 1) {
+    data[index] = Math.random() * 2 - 1;
+  }
+  NOISE_BUFFERS.set(ctx, buffer);
+  return buffer;
+}
+
+function driveCurve(amount: number): Float32Array<ArrayBuffer> {
+  const key = Math.round(amount * 100) / 100;
+  const cached = DRIVE_CURVES.get(key);
+  if (cached) return cached;
+
+  const samples = 1024;
+  const curve = new Float32Array(samples);
+  const knee = 1 + key * 18;
+  const normalise = Math.tanh(knee);
+  for (let index = 0; index < samples; index += 1) {
+    const x = (index / (samples - 1)) * 2 - 1;
+    curve[index] = Math.tanh(knee * x) / normalise;
+  }
+  curve[0] = -1;
+  curve[samples - 1] = 1;
+  DRIVE_CURVES.set(key, curve);
+  return curve;
+}
+
 /** Hard limit so a browser that caps the sample rate never throws. */
 function safeFrequency(ctx: AudioContext, frequency: number): number {
   return Math.min(Math.max(20, frequency), ctx.sampleRate / 2 - 100);
@@ -143,7 +341,7 @@ export function startVoice(
   duration: number,
   onEnded?: () => void,
 ): () => void {
-  const pitch = 440 * 2 ** ((midi - 69) / 12);
+  const pitch = 440 * 2 ** ((midi + (preset.transpose ?? 0) - 69) / 12);
   const peak = preset.level * velocity;
   const { attack, decay, sustain, release } = preset.envelope;
   const t0 = Math.max(when, ctx.currentTime);
@@ -151,15 +349,45 @@ export function startVoice(
   const gain = ctx.createGain();
   const filterSpec = preset.filter;
   const filter = filterSpec ? ctx.createBiquadFilter() : null;
+
   if (filterSpec && filter) {
     filter.type = filterSpec.type;
-    filter.frequency.value = safeFrequency(ctx, filterSpec.frequency);
     filter.Q.value = filterSpec.q;
-    gain.connect(filter);
-    filter.connect(output);
-  } else {
-    gain.connect(output);
+    const base = safeFrequency(ctx, filterSpec.frequency);
+    const filterEnv = preset.filterEnvelope;
+    if (filterEnv) {
+      /** Louder notes open the filter further; a preset can exaggerate this. */
+      const accent = filterEnv.accent
+        ? Math.max(0.15, 1 + (velocity - 0.8) * filterEnv.accent)
+        : 0.6 + velocity * 0.8;
+      const opened = safeFrequency(ctx, base + filterEnv.amount * accent);
+      const held = safeFrequency(ctx, base + filterEnv.amount * filterEnv.sustain * accent);
+      filter.frequency.setValueAtTime(base, t0);
+      filter.frequency.linearRampToValueAtTime(opened, t0 + filterEnv.attack);
+      filter.frequency.linearRampToValueAtTime(held, t0 + filterEnv.attack + filterEnv.decay);
+    } else {
+      filter.frequency.value = base;
+    }
   }
+
+  let drive: WaveShaperNode | null = null;
+  let trim: GainNode | null = null;
+  let tail: AudioNode = gain;
+  if (filter) {
+    tail.connect(filter);
+    tail = filter;
+  }
+  if (preset.drive && preset.drive > 0) {
+    drive = ctx.createWaveShaper();
+    drive.curve = driveCurve(preset.drive);
+    drive.oversample = "2x";
+    trim = ctx.createGain();
+    trim.gain.value = 0.6;
+    tail.connect(drive);
+    drive.connect(trim);
+    tail = trim;
+  }
+  tail.connect(output);
 
   const decayEnd = t0 + attack + decay;
   const noteOff = Math.max(decayEnd, t0 + duration * 0.94);
@@ -179,7 +407,18 @@ export function startVoice(
   const oscillators = preset.partials.map((partial) => {
     const osc = ctx.createOscillator();
     osc.type = partial.wave;
-    osc.frequency.value = safeFrequency(ctx, pitch * partial.ratio);
+    const basePitch = pitch * partial.ratio;
+    const glide = preset.pitchEnvelope;
+    osc.frequency.setValueAtTime(
+      safeFrequency(ctx, glide ? basePitch * glide.ratio : basePitch),
+      t0,
+    );
+    if (glide) {
+      osc.frequency.exponentialRampToValueAtTime(
+        safeFrequency(ctx, basePitch),
+        t0 + glide.time,
+      );
+    }
     if (partial.detune) osc.detune.value = partial.detune;
     const mix = ctx.createGain();
     mix.gain.value = partial.level;
@@ -190,9 +429,55 @@ export function startVoice(
     return osc;
   });
 
+  const noiseSources: AudioBufferSourceNode[] = [];
+
+  if (preset.breath) {
+    const breath = preset.breath;
+    const source = ctx.createBufferSource();
+    source.buffer = noiseBuffer(ctx);
+    const shape = ctx.createBiquadFilter();
+    shape.type = breath.filter.type;
+    shape.frequency.value = safeFrequency(ctx, breath.filter.frequency);
+    shape.Q.value = breath.filter.q;
+    const breathGain = ctx.createGain();
+    breathGain.gain.setValueAtTime(0.0001, t0);
+    breathGain.gain.linearRampToValueAtTime(breath.level * velocity, t0 + breath.attack);
+    breathGain.gain.exponentialRampToValueAtTime(
+      0.0001,
+      t0 + breath.attack + breath.decay,
+    );
+    source.connect(shape);
+    shape.connect(breathGain);
+    breathGain.connect(gain);
+    source.start(t0, Math.random() * 0.3);
+    source.stop(t0 + breath.attack + breath.decay + 0.02);
+    noiseSources.push(source);
+  }
+
+  if (preset.click) {
+    const click = preset.click;
+    const source = ctx.createBufferSource();
+    source.buffer = noiseBuffer(ctx);
+    const shape = ctx.createBiquadFilter();
+    shape.type = "bandpass";
+    shape.frequency.value = safeFrequency(ctx, click.frequency);
+    shape.Q.value = click.q ?? 0.8;
+    const clickGain = ctx.createGain();
+    clickGain.gain.setValueAtTime(click.level * velocity, t0);
+    clickGain.gain.exponentialRampToValueAtTime(0.0001, t0 + click.decay);
+    source.connect(shape);
+    shape.connect(clickGain);
+    clickGain.connect(output);
+    source.start(t0, Math.random() * 0.3);
+    source.stop(t0 + click.decay + 0.02);
+    noiseSources.push(source);
+  }
+
   oscillators[0].onended = () => {
     gain.disconnect();
     filter?.disconnect();
+    drive?.disconnect();
+    trim?.disconnect();
     onEnded?.();
   };
 
@@ -214,6 +499,13 @@ export function startVoice(
     for (const osc of oscillators) {
       try {
         osc.stop(now + 0.08);
+      } catch {
+        /* already stopped */
+      }
+    }
+    for (const source of noiseSources) {
+      try {
+        source.stop(now + 0.02);
       } catch {
         /* already stopped */
       }

@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ChartMeasure } from "../lib/fingering";
 import { buildTimeline, PlaybackEngine } from "../lib/playback";
 import {
+  SYNTH_GROUPS,
   SYNTH_PRESETS,
   getPreset,
   readPreset,
@@ -33,6 +34,55 @@ function PauseIcon() {
     </svg>
   );
 }
+
+/**
+ * Memoised on purpose: the player re-renders on every animation frame while
+ * playing, and re-rendering a controlled select mid-selection can throw the
+ * user's pick away, which showed up as "it takes two tries to change sound".
+ */
+const InstrumentPicker = memo(function InstrumentPicker({
+  value,
+  onChange,
+}: {
+  value: SynthPresetId;
+  onChange: (value: SynthPresetId) => void;
+}) {
+  return (
+    <div className="relative flex-none">
+      <select
+        value={value}
+        onChange={(event) => onChange(event.target.value as SynthPresetId)}
+        aria-label="Instrument"
+        title={getPreset(value).hint}
+        className="h-8 w-[104px] appearance-none rounded-lg border border-line bg-paper pl-2.5 pr-6 text-[11px] font-semibold text-ink/70 transition hover:border-ink/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:w-[116px]"
+      >
+        {SYNTH_GROUPS.map((group) => {
+          const options = SYNTH_PRESETS.filter((option) => option.group === group.id);
+          if (!options.length) return null;
+          return (
+            <optgroup key={group.id} label={group.label}>
+              {options.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.label}
+                </option>
+              ))}
+            </optgroup>
+          );
+        })}
+      </select>
+      <svg
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+        className="pointer-events-none absolute right-2 top-1/2 h-3 w-3 -translate-y-1/2 text-ink/40"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+      >
+        <path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </div>
+  );
+});
 
 export function PlayerBar({ charts }: { charts: ChartMeasure[] }) {
   const timeline = useMemo(() => buildTimeline(charts), [charts]);
@@ -211,8 +261,6 @@ export function PlayerBar({ charts }: { charts: ChartMeasure[] }) {
     measure = mark.measureNumber;
   }
 
-  const preset = getPreset(presetId);
-
   return (
     <div className="flex flex-nowrap items-center gap-2 rounded-2xl border border-line bg-surface/90 px-2 py-1.5 shadow-[0_10px_30px_-24px_rgba(40,30,15,0.6)] backdrop-blur">
       <button
@@ -319,31 +367,7 @@ export function PlayerBar({ charts }: { charts: ChartMeasure[] }) {
         </div>
       </div>
 
-      <div className="relative flex-none">
-        <select
-          value={presetId}
-          onChange={(event) => setPresetId(event.target.value as SynthPresetId)}
-          aria-label="Instrument"
-          title={preset.hint}
-          className="h-8 w-[104px] appearance-none rounded-lg border border-line bg-paper pl-2.5 pr-6 text-[11px] font-semibold text-ink/70 transition hover:border-ink/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:w-[116px]"
-        >
-          {SYNTH_PRESETS.map((option) => (
-            <option key={option.id} value={option.id}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-        <svg
-          viewBox="0 0 24 24"
-          aria-hidden="true"
-          className="pointer-events-none absolute right-2 top-1/2 h-3 w-3 -translate-y-1/2 text-ink/40"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-        >
-          <path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      </div>
+      <InstrumentPicker value={presetId} onChange={setPresetId} />
     </div>
   );
 }

@@ -13,7 +13,8 @@
     "test:omr:inspect": "bun tests/omr/inspect.ts report",
     "test:omr:verify": "bun tests/omr/inspect.ts verify",
     "test:midi": "bun tests/midi/verify.ts",
-    "test:charts": "bun tests/charts/verify.ts"
+    "test:charts": "bun tests/charts/verify.ts",
+    "test:synth": "bun tests/synth/verify.ts"
   },
   "license": "GPL-3.0-only",
   "description": "Sheet music to easy piano finger charts, entirely in the browser",
