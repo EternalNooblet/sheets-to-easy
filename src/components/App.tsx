@@ -136,7 +136,7 @@ export default function App() {
           | { ok: true; score: Score }
           | { ok: false; error?: string; detail?: string }
           | null;
-        if (response.status === 404) {
+        if (response.status === 404 || response.status === 405) {
           throw new Error(STATIC_DEMO_ERROR);
         }
         if (!response.ok || !data || !data.ok) {
@@ -172,7 +172,7 @@ export default function App() {
           | { ok: true; score: Score }
           | { ok: false; error?: string; detail?: string }
           | null;
-        if (response.status === 404) {
+        if (response.status === 404 || response.status === 405) {
           throw new Error(STATIC_DEMO_ERROR);
         }
         if (!response.ok || !data || !data.ok) {
