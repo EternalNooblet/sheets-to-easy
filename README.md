@@ -55,8 +55,11 @@ Pushes to `main` build and deploy the site with `.github/workflows/deploy.yml` t
 which switches Astro to a static build served from the `/sheets-to-easy` subpath.
 
 GitHub Pages only serves static files, so the Audiveris recognition endpoint
-(`POST /api/recognize`) is not available there: the interface loads, but importing
-sheet music needs the Node server (run it locally as above).
+(`POST /api/recognize`) is not available there. The interface still loads and
+**Try a sample** works (it uses a recognition result captured ahead of time in
+`public/samples/minuet-sample.score.json`), including charts, notation and
+exports. Importing your own sheet music needs the Node server (run it locally
+as above). Regenerate the captured sample with `npm run sample:score`.
 
 ## Verification
 

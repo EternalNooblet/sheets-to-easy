@@ -81,6 +81,12 @@ export default function App() {
 
   useEffect(() => () => stopStages(), [stopStages]);
 
+  const showScore = useCallback((next: Score) => {
+    setScore(next);
+    setView("charts");
+    window.setTimeout(() => resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
+  }, []);
+
   useEffect(() => {
     const media = window.matchMedia("(prefers-color-scheme: dark)");
     const apply = () => {
@@ -150,9 +156,7 @@ export default function App() {
         if (!response.ok || !data || !data.ok) {
           throw new Error((data && !data.ok && data.error) || "We could not read that sheet music.");
         }
-        setScore(data.score);
-        setView("charts");
-        window.setTimeout(() => resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
+        showScore(data.score);
       } catch (caught) {
         setError(caught instanceof Error ? caught.message : "We could not read that sheet music.");
       } finally {
@@ -160,7 +164,7 @@ export default function App() {
         setProcessing(false);
       }
     },
-    [processing, startStages, stopStages],
+    [processing, showScore, startStages, stopStages],
   );
 
   const processUrl = useCallback(
@@ -190,9 +194,7 @@ export default function App() {
         if (!response.ok || !data || !data.ok) {
           throw new Error((data && !data.ok && data.error) || "We could not download that sheet music.");
         }
-        setScore(data.score);
-        setView("charts");
-        window.setTimeout(() => resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
+        showScore(data.score);
       } catch (caught) {
         setError(caught instanceof Error ? caught.message : "We could not download that sheet music.");
       } finally {
@@ -200,12 +202,31 @@ export default function App() {
         setProcessing(false);
       }
     },
-    [processing, startStages, stopStages],
+    [processing, showScore, startStages, stopStages],
   );
 
   const trySample = useCallback(async () => {
     if (processing) return;
     setError(null);
+
+    // The static GitHub Pages build has no recognition server, so the sample
+    // uses a score that was captured ahead of time. This keeps the demo
+    // functional: charts, notation and exports all work in the browser.
+    if (!RECOGNITION_AVAILABLE) {
+      try {
+        setProcessing(true);
+        const response = await fetch(assetPath("samples/minuet-sample.score.json"));
+        const data = (await response.json().catch(() => null)) as { ok: true; score: Score } | null;
+        if (!response.ok || !data?.ok) throw new Error("The sample could not be loaded.");
+        showScore(data.score);
+      } catch (caught) {
+        setError(caught instanceof Error ? caught.message : "The sample could not be loaded.");
+      } finally {
+        setProcessing(false);
+      }
+      return;
+    }
+
     try {
       setProcessing(true);
       startStages();
@@ -220,7 +241,7 @@ export default function App() {
       setProcessing(false);
       setError(caught instanceof Error ? caught.message : "The sample could not be loaded.");
     }
-  }, [processing, processFile, startStages, stopStages]);
+  }, [processing, processFile, showScore, startStages, stopStages]);
 
   useEffect(() => {
     const onPaste = (event: ClipboardEvent) => {

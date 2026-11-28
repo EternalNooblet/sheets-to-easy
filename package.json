@@ -8,6 +8,7 @@
     "start": "node ./dist/server/entry.mjs",
     "setup:audiveris": "bash scripts/setup-audiveris.sh",
     "test:e2e": "node scripts/e2e.mjs",
+    "sample:score": "tsx scripts/generate-sample-score.ts",
     "check": "astro check"
   },
   "license": "GPL-3.0-only",

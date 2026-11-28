@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const ACCEPT = ".pdf,.png,.jpg,.jpeg,.webp,.gif,.bmp,.tif,.tiff,application/pdf,image/*";
 
@@ -20,9 +20,16 @@ export function InputPanel({
   onDismissError: () => void;
 }) {
   const fileInput = useRef<HTMLInputElement>(null);
+  const errorRef = useRef<HTMLDivElement>(null);
   const [dragging, setDragging] = useState(false);
   const [url, setUrl] = useState("");
   const [pasteHint, setPasteHint] = useState(false);
+
+  // The panel is tall; a message below it can sit off-screen on a laptop.
+  // Bring new errors into view so a click never looks like it did nothing.
+  useEffect(() => {
+    if (error) errorRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [error]);
 
   function pickFile(file: File | undefined | null) {
     if (!file) return;
@@ -197,7 +204,7 @@ export function InputPanel({
       </div>
 
       {error ? (
-        <div role="alert" className="mt-3 flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-900 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200">
+        <div ref={errorRef} role="alert" className="mt-3 flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-900 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200">
           <svg viewBox="0 0 24 24" className="mt-0.5 h-4.5 w-4.5 flex-none" fill="none" stroke="currentColor" strokeWidth="1.8">
             <circle cx="12" cy="12" r="9" />
             <path d="M12 8v5m0 3h.01" strokeLinecap="round" />
