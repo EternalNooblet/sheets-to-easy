@@ -17,7 +17,7 @@ export const OG_IMAGE = {
   width: 1200,
   height: 630,
   type: "image/png",
-  alt: "Sheet music on the left and a colour-coded piano finger chart on the right.",
+  alt: "Sheet music in black ink on a white page, beside dark piano-roll finger charts for the right and left hands.",
 } as const;
 
 // Resolves a path from the site root (never from the domain root) so the
