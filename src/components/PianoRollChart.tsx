@@ -113,13 +113,7 @@ function KeyRow({
         strokeWidth={0.45}
       />
       {black ? (
-        <rect
-          x={x + RAIL_W * 0.36}
-          y={y}
-          width={RAIL_W * 0.64}
-          height={height}
-          fill="var(--key-black)"
-        />
+        <rect x={x} y={y} width={RAIL_W} height={height} fill="var(--key-black)" />
       ) : null}
       {isC ? (
         <text
