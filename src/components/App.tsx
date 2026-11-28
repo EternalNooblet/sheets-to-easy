@@ -252,11 +252,7 @@ export default function App() {
 
       <main className="mx-auto w-full max-w-6xl px-4 pb-20 sm:px-6">
         <section className="mx-auto max-w-3xl pt-4 text-center sm:pt-8">
-          <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/80 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
-            <span className="h-1.5 w-1.5 rounded-full bg-accent" />
-            Read any page · Play it simply
-          </span>
-          <h1 className="mt-5 text-balance font-serif text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl">
+          <h1 className="text-balance font-serif text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl">
             Turn sheet music into easy piano finger charts.
           </h1>
           <p className="mx-auto mt-4 max-w-xl text-pretty text-[15px] leading-relaxed text-ink/60 sm:text-base">
