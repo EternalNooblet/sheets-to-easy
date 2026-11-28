@@ -341,7 +341,7 @@ export default function App() {
                 {
                   n: "01",
                   title: "Add your sheet music",
-                  body: "Upload a PDF or a photo, or paste a screenshot. A straight, well-lit page works best.",
+                  body: "Choose a PDF or an image, or paste one into the page.",
                   icon: (
                     <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15" strokeLinecap="round" strokeLinejoin="round" />
                   ),
@@ -349,7 +349,7 @@ export default function App() {
                 {
                   n: "02",
                   title: "We read the notes",
-                  body: "The app picks out the notes and rhythm, then works out a comfortable fingering — right in your browser.",
+                  body: "The app finds the staves, notes and rhythm, then works out the fingering in your browser.",
                   icon: (
                     <>
                       <path d="M9 18V6l10-2v12" strokeLinecap="round" strokeLinejoin="round" />
