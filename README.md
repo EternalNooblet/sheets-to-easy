@@ -34,15 +34,15 @@ There is no backend: PDF rendering, OMR, chart building, notation and export all
 ## Setup
 
 ```bash
-npm install
-npm run dev               # http://localhost:4321
+bun install
+bun run dev               # http://localhost:4321
 ```
 
 ### Production
 
 ```bash
-npm run build
-npm run preview           # serves the static build locally
+bun run build
+bun run preview           # serves the static build locally
 ```
 
 ### GitHub Pages
