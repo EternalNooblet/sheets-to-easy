@@ -7,7 +7,7 @@ import {
   type Score,
   midiFor,
   pitchName,
-} from "../lib/score";
+} from "./score";
 
 type AnyRecord = Record<string, any>;
 
@@ -46,9 +46,10 @@ function decodeScoreText(raw: Uint8Array, name: string): string {
   const lower = name.toLowerCase();
   if (lower.endsWith(".mxl") || lower.endsWith(".zip")) {
     const files = unzipSync(raw);
-    const xmlName = Object.keys(files).find(
-      (key) => key.toLowerCase().endsWith(".xml") && !key.toLowerCase().startsWith("meta-inf"),
-    );
+    const xmlName = Object.keys(files).find((key) => {
+      const lowerKey = key.toLowerCase();
+      return (lowerKey.endsWith(".xml") || lowerKey.endsWith(".musicxml")) && !lowerKey.startsWith("meta-inf");
+    });
     if (!xmlName) throw new Error("The compressed MusicXML file did not contain a score.");
     return strFromU8(files[xmlName]);
   }
@@ -113,12 +114,12 @@ function titleOf(score: AnyRecord): string {
   return "Untitled score";
 }
 
-export function parseMusicXml(raw: Uint8Array, fileName: string, sourceKind: "pdf" | "image"): Score {
+export function parseMusicXml(raw: Uint8Array, fileName: string, sourceKind: Score["source"]["kind"]): Score {
   const xml = decodeScoreText(raw, fileName);
   const parsed = parser.parse(xml) as AnyRecord;
   const root = parsed["score-partwise"];
   if (!root) {
-    throw new Error("The reader returned a MusicXML document without a score-partwise section.");
+    throw new Error("This file does not contain a MusicXML score.");
   }
 
   const parts = asArray(root.part) as AnyRecord[];

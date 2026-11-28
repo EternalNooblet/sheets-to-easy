@@ -40,7 +40,7 @@ export type Score = {
   divisions: number;
   measures: Measure[];
   noteCount: number;
-  source: { kind: "pdf" | "image"; name: string };
+  source: { kind: "pdf" | "image" | "musicxml"; name: string };
   warnings: string[];
 };
 

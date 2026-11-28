@@ -5,16 +5,11 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "start": "node ./dist/server/entry.mjs",
-    "setup:audiveris": "bash scripts/setup-audiveris.sh",
-    "test:e2e": "node scripts/e2e.mjs",
-    "sample:score": "tsx scripts/generate-sample-score.ts",
     "check": "astro check"
   },
   "license": "GPL-3.0-only",
-  "description": "Sheet music to easy piano finger charts",
+  "description": "Sheet music to easy piano finger charts, entirely in the browser",
   "dependencies": {
-    "@astrojs/node": "^11.1.14",
     "@astrojs/react": "^7.1.9",
     "@tailwindcss/vite": "^4.3.5",
     "astro": "^7.4.13",
@@ -24,15 +19,12 @@
     "jspdf": "^4.2.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "sharp": "^0.35.5",
     "tailwindcss": "^4.3.5",
     "vexflow": "^4.2.5"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@types/node": "^26.6.11",
-    "playwright": "^1.65.1",
-    "tsx": "^4.23.15",
     "typescript": "^6.0.3"
   },
   "private": true,
