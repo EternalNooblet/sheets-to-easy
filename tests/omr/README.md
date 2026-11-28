@@ -76,6 +76,15 @@ bun run dev          # leave this running in another terminal
 bun run test:omr     # full suite, about 15 minutes
 ```
 
+One command for the whole check — run the suite, then recompute every result:
+
+```bash
+bun run test:omr:check
+```
+
+It is a bun-only script (`tests/omr/check.ts`): it starts `run.ts`, then
+`inspect.ts verify`, and exits non-zero if either step fails.
+
 Handy options:
 
 ```bash
