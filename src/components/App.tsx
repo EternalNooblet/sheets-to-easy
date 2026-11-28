@@ -422,7 +422,17 @@ export default function App() {
       <footer className="border-t border-line/80 bg-paper-2/40">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-4 py-6 text-xs text-ink/40 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <span>Sheets to Easy · convert sheet music to piano finger charts</span>
-          <span>Runs entirely in your browser · nothing is uploaded.</span>
+          <span className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+            <span>Runs entirely in your browser · nothing is uploaded.</span>
+            <a
+              href="https://github.com/EternalNooblet/sheets-to-easy/issues"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline decoration-ink/20 underline-offset-2 transition-colors hover:text-ink/70 hover:decoration-ink/40"
+            >
+              Feedback / bugs → Issues
+            </a>
+          </span>
         </div>
       </footer>
 
