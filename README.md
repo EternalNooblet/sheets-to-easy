@@ -22,7 +22,7 @@ There is no backend: PDF rendering, OMR, chart building, notation and export all
 ## How it works
 
 1. The browser renders PDF pages (`pdfjs-dist`) or decodes the image.
-2. A pure-TypeScript OMR engine runs in a Web Worker (`src/vendor/tabscribe`, adapted from [TabScribe](https://github.com/ejq17/tabscribe), MIT). It detects staves, noteheads, stems, accidentals, rests and rhythms.
+2. The [MusicOCR](https://github.com/pauldubois98/OpticalMusicRecognition) pipeline (`src/vendor/musicocr`) runs in a Web Worker: the copista-2m symbol detector and evidence model run through ONNX Runtime Web, on WebGPU where available and WebAssembly elsewhere. Its ~16 MB of models are served from `public/models` and cached by the browser after the first page.
 3. The recognised score is translated into this app's model (`src/lib/omr.ts`), fingering is generated in `src/lib/fingering.ts`, and notation is drawn with VexFlow (`src/components/SheetMusic.tsx`).
 4. Export pages are snapshotted with `html-to-image`; PDFs are assembled with jsPDF and ZIPs with fflate.
 
@@ -54,16 +54,18 @@ server, API route or function in the deployment.
 
 ## Limits
 
-- OMR is best effort. Clean, printed scores work best; handwriting, dense piano music and poor photos are harder. Check the redrawn sheet music before relying on the charts.
+- OMR is best effort. Clean, printed piano scores work best; handwriting and heavily marked pages are harder. Check the redrawn sheet music before relying on the charts.
+- The first recognition downloads about 16 MB of models; the browser keeps them, so later pages and visits do not download them again.
 - Up to 25 MB per file and 12 PDF pages per import; scores are capped at 120 measures.
 - Fingering is a generated starting suggestion, not a teacher's fingering.
 - The reader uses the first/most complete part of a score. Lyrics, dynamics, repeats and articulation marks are not charted.
 
 ## Credits
 
-- OMR engine adapted from [TabScribe](https://github.com/ejq17/tabscribe), MIT licensed; the licence is kept in `src/vendor/tabscribe/LICENSE`.
+- OMR pipeline from [MusicOCR](https://github.com/pauldubois98/OpticalMusicRecognition), MIT; copisteria and the copista weights are Apache-2.0. Their notices are kept in `src/vendor/musicocr/`.
+- ONNX Runtime Web (MIT), pdf.js (Apache-2.0), VexFlow (MIT), jsPDF (MIT), html-to-image (MIT).
 - The included demo is a public-domain excerpt of Petzold's *Minuet in G* (BWV Anh. 114), typeset by Eduardo Feld and sourced from Wikimedia Commons.
 
 ## Licence
 
-The application code is GPL-3.0 licensed (see `LICENSE`).
+The application code is GPL-3.0 licensed (see `LICENSE`), with the Apache-2.0/MIT components credited above.

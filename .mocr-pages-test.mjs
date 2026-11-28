@@ -1,0 +1,13 @@
+import { chromium } from "playwright";
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+const errors = [];
+page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
+const t = Date.now();
+await page.goto("http://127.0.0.1:4382/sheets-to-easy/", { waitUntil: "networkidle" });
+await page.locator('input[type="file"]').setInputFiles("/tmp/opencode/jingle.jpg");
+await page.locator("#results").waitFor({ timeout: 300000 });
+console.log("recognized", ((Date.now()-t)/1000).toFixed(0)+"s", JSON.stringify((await page.locator("#results .rounded-full").allInnerTexts()).slice(0,6)), "measures", await page.getByText(/^MEASURE \d+$/i).count());
+console.log("errors:", errors.slice(0,5));
+await browser.close();
