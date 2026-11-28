@@ -110,9 +110,6 @@ export function InputPanel({
               </svg>
             </div>
             <h2 className="mt-4 text-xl font-semibold sm:text-2xl">Drop your sheet music here</h2>
-            <p className="mx-auto mt-1.5 max-w-md text-sm leading-relaxed text-ink/60">
-              A scan, a screenshot or a PDF. One page works best; up to 12 pages are read in order.
-            </p>
 
             <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
               <button
