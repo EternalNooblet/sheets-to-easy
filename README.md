@@ -16,6 +16,7 @@ No backend. PDF rendering, OMR, chart building, notation and export all run clie
 
 - **Inputs:** PDF (up to 12 pages), PNG/JPG/WEBP/GIF/BMP/TIFF, or pasted images.
 - **Charts:** four styles, with right/left hand and finger numbers throughout.
+- **Playback:** play the extracted notes on a thin scrubable timeline, with piano, e-piano, organ, strings and music box sounds synthesised in the browser.
 - **Sheet view:** redrawn with VexFlow from the recognised notes, alone or beside the charts.
 - **Export:** A4 landscape PDF or PNG in any style; multi-page PNGs are zipped.
 - **Theme:** light, dark or system, remembered.
