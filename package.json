@@ -1,6 +1,6 @@
 {
   "name": "sheets-to-easy",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "scripts": {
     "dev": "astro dev",
     "build": "bun scripts/version.ts bump patch && astro build",
