@@ -10,6 +10,8 @@ const owner = process.env.GITHUB_REPOSITORY_OWNER ?? "EternalNooblet";
 const repoName = process.env.GITHUB_REPOSITORY?.split("/")[1] ?? "sheets-to-easy";
 const base = repoName.endsWith(".github.io") ? "/" : `/${repoName}`;
 
+// `bun run build` bumps this version before Astro starts, so the header badge
+// and the page metadata always describe the artifact being built.
 const pkg = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8"));
 const repoUrl = `https://github.com/${owner}/${repoName}`;
 

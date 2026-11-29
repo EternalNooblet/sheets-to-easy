@@ -5,7 +5,7 @@ on:
     branches: [main]
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -19,6 +19,8 @@ jobs:
     steps:
       - name: Check out the repository
         uses: actions/checkout@v7
+        with:
+          ref: main
 
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
@@ -32,6 +34,22 @@ jobs:
         run: bun run build
         env:
           GITHUB_PAGES: "true"
+
+      # The build bumps the patch version. Persist it so the next deployment
+      # starts from the version this one displayed instead of reusing it.
+      - name: Record the build version
+        continue-on-error: true
+        run: |
+          version="$(bun scripts/version.ts current)"
+          if git diff --quiet -- package.json; then
+            echo "package.json already at v${version}; nothing to record"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json
+          git commit -m "chore: release v${version} [skip ci]"
+          git push origin HEAD:main
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v6

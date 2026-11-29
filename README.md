@@ -52,6 +52,18 @@ bun run preview   # serve the static build locally
 
 Pushes to `main` deploy automatically to GitHub Pages via `.github/workflows/deploy.yml`.
 
+## Versioning
+
+The header badge, the page metadata and `package.json` all use one version, read at build time. Versions follow [Semantic Versioning](https://semver.org/):
+
+- `bun run build` bumps the patch version before building (`1.0.0` → `1.0.1`), so every build gets a new number.
+- `bun run build:minor` bumps the minor version for new features (`1.0.4` → `1.1.0`).
+- `bun run build:major` bumps the major version for breaking changes (`1.1.0` → `2.0.0`).
+- `bun run build:no-bump` rebuilds the current version without changing it.
+- `bun run version:bump [major|minor|patch]` bumps without building; `bun run version:check` validates the current version.
+
+The Pages workflow commits the bumped `package.json` back to `main` after a successful build, so each deployment counts up from the version the previous one displayed.
+
 ## Limits
 
 - OMR is best effort: clean printed piano scores work best. Check the redrawn sheet music before trusting the charts.
